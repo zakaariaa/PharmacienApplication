@@ -12,7 +12,7 @@
             padding: 0.75rem 1rem;
             cursor: pointer;
             font-weight: 600;
-            color: #6b7280;
+            color: #6b8077;
             transition: all 0.3s ease;
             border-bottom: 3px solid transparent;
             background: none;
@@ -20,11 +20,11 @@
             font-size: 1rem;
         }
         .auth-tab.active {
-            color: #4f46e5;
-            border-bottom-color: #4f46e5;
+            color: #09bd48;
+            border-bottom-color: #0bbc69;
         }
         .auth-tab:hover:not(.active) {
-            color: #374151;
+            color: #3ea943;
             border-bottom-color: #d1d5db;
         }
         .auth-form {
@@ -47,7 +47,6 @@
             .grid-cols-2 { grid-template-columns: 1fr; gap: 0; }
         }
     </style>
-
     <div>
         <!-- Onglets -->
         <div class="auth-tabs">
@@ -159,10 +158,6 @@
                         {{ __('Créer mon compte') }}
                     </x-primary-button>
                 </div>
-
-                <p class="text-xs text-center text-gray-500 mt-4">
-                    En créant un compte, vous acceptez nos conditions générales d'utilisation
-                </p>
             </form>
         </div>
     </div>
