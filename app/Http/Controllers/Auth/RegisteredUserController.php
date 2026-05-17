@@ -20,7 +20,7 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
-        return view('auth.register');
+        return view('auth.auth');
     }
 
     /**
@@ -31,15 +31,23 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'nom' => ['required', 'string', 'max:255'],
+            'prenom' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'tel' => ['required', 'string', 'max:20'],
+            'adresse' => ['required', 'string', 'max:500'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'role' => ['sometimes', 'string', 'in:client,pharmacien,livreur'],
         ]);
 
         $user = User::create([
-            'name' => $request->name,
+            'name' => $request->nom,
+            'prenom' => $request->prenom,
             'email' => $request->email,
+            'tel' => $request->tel,
+            'adresse' => $request->adresse,
             'password' => Hash::make($request->password),
+            'role' => $request->role ?? 'client', // Par défaut 'client'
         ]);
 
         event(new Registered($user));

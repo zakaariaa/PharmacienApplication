@@ -1,11 +1,13 @@
 <x-guest-layout>
     <style>
+        /* Thème pharmaceutique - Vert */
         .auth-tabs {
             display: flex;
             margin-bottom: 2rem;
             border-bottom: 2px solid #e5e7eb;
             gap: 1rem;
         }
+
         .auth-tab {
             flex: 1;
             text-align: center;
@@ -19,42 +21,113 @@
             border: none;
             font-size: 1rem;
         }
+
         .auth-tab.active {
-            color: #09bd48;
+            color: #0bbc69;
             border-bottom-color: #0bbc69;
         }
+
         .auth-tab:hover:not(.active) {
             color: #3ea943;
             border-bottom-color: #d1d5db;
         }
+
         .auth-form {
             display: none;
             animation: fadeIn 0.4s ease;
         }
+
         .auth-form.active {
             display: block;
         }
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
+
         .grid-cols-2 {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 1rem;
         }
+
         @media (max-width: 640px) {
-            .grid-cols-2 { grid-template-columns: 1fr; gap: 0; }
+            .grid-cols-2 {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+
+        /* Couleurs personnalisées pour les inputs */
+        input:focus, textarea:focus, select:focus {
+            border-color: #0bbc69 !important;
+            ring-color: #0bbc69 !important;
+            box-shadow: 0 0 0 3px rgba(11, 188, 105, 0.1) !important;
+        }
+
+        /* Checkbox personnalisée */
+        input[type="checkbox"]:checked {
+            background-color: #0bbc69 !important;
+            border-color: #0bbc69 !important;
+        }
+
+        /* Bouton personnalisé */
+        .btn-primary {
+            background: linear-gradient(135deg, #0bbc69 0%, #089754 100%);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(11, 188, 105, 0.4);
+        }
+
+        /* Lien mot de passe oublié */
+        .forgot-link {
+            color: #0bbc69;
+            transition: color 0.3s ease;
+        }
+
+        .forgot-link:hover {
+            color: #089754;
+        }
+
+        /* Message d'erreur */
+        .error-text {
+            color: #dc2626;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Badge pharmaceutique */
+        .pharma-badge {
+            display: inline-block;
+            background: rgba(11, 188, 105, 0.1);
+            color: #0bbc69;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
         }
     </style>
+
     <div>
+        
         <!-- Onglets -->
         <div class="auth-tabs">
             <button type="button" class="auth-tab active" data-tab="login">
-                Connexion
+                <i class="fas fa-sign-in-alt"></i> Connexion
             </button>
             <button type="button" class="auth-tab" data-tab="register">
-                Inscription
+                <i class="fas fa-user-plus"></i> Inscription
             </button>
         </div>
 
@@ -79,17 +152,17 @@
 
                 <div class="block mt-4">
                     <label for="remember_me" class="inline-flex items-center">
-                        <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
+                        <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-green-600 shadow-sm focus:ring-green-500" name="remember">
                         <span class="ms-2 text-sm text-gray-600">{{ __('Se souvenir de moi') }}</span>
                     </label>
                 </div>
 
                 <div class="flex items-center justify-between mt-4">
-                    <a class="underline text-sm text-gray-600 hover:text-gray-900" href="{{ route('password.request') }}">
-                        {{ __('Mot de passe oublié ?') }}
+                    <a class="underline text-sm text-green-600 hover:text-green-700" href="{{ route('password.request') }}">
+                        <i class="fas fa-key"></i> {{ __('Mot de passe oublié ?') }}
                     </a>
-                    <x-primary-button>
-                        {{ __('Se connecter') }}
+                    <x-primary-button class="btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> {{ __('Se connecter') }}
                     </x-primary-button>
                 </div>
             </form>
@@ -132,7 +205,7 @@
                 <div class="mt-4">
                     <x-input-label for="adresse" :value="__('Adresse de livraison')" />
                     <textarea id="adresse" name="adresse" rows="2"
-                        class="block mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('adresse') }}</textarea>
+                        class="block mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">{{ old('adresse') }}</textarea>
                     <x-input-error :messages="$errors->get('adresse')" class="mt-2" />
                 </div>
 
@@ -154,13 +227,20 @@
                 <input type="hidden" name="role" value="client">
 
                 <div class="flex items-center justify-end mt-4">
-                    <x-primary-button class="w-full justify-center">
-                        {{ __('Créer mon compte') }}
+                    <x-primary-button class="w-full justify-center btn-primary">
+                        <i class="fas fa-user-plus"></i> {{ __('Créer mon compte') }}
                     </x-primary-button>
                 </div>
+
+                <p class="text-xs text-center text-gray-500 mt-4">
+                    <i class="fas fa-shield-alt"></i> Vos données médicales sont sécurisées
+                </p>
             </form>
         </div>
     </div>
+
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
