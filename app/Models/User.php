@@ -1,45 +1,53 @@
 <?php
-
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
-        'name',
-        'email',
-        'password',
+        'name', 'prenom', 'email', 'password', 'tel', 'role', 'adresse'
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
-        'password',
-        'remember_token',
+        'password', 'remember_token'
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-        'password' => 'hashed',
-    ];
+    public function pharmacien()
+    {
+        return $this->hasOne(Pharmacien::class);
+    }
+
+    public function commandes()
+    {
+        return $this->hasMany(Commande::class, 'id_client');
+    }
+
+    public function symptomes()
+    {
+        return $this->hasMany(Symptome::class, 'id_client');
+    }
+
+    public function livraisons()
+    {
+        return $this->hasMany(Livraison::class, 'id_livreur');
+    }
+
+    public function isClient()
+    {
+        return $this->role === 'client';
+    }
+
+    public function isPharmacien()
+    {
+        return $this->role === 'pharmacien';
+    }
+
+    public function isLivreur()
+    {
+        return $this->role === 'livreur';
+    }
 }
