@@ -70,4 +70,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Type 3 : Commande par symptômes
+    Route::get('/commande/pharmacie/{id}/symptomes', [CommandeController::class, 'formSymptomes'])->name('client.commande.symptomes.form');
+    Route::post('/commande/symptomes/store', [CommandeController::class, 'storeSymptomes'])->name('client.commande.symptomes.store');
 });
