@@ -124,62 +124,56 @@ class CommandeController extends Controller
     {
         $user = Auth::user();
         $pharmacie = Pharmacie::findOrFail($id);
-        $medicaments = Medicament::where('pharmacien_id', $pharmacie->user_id)->get();
+        $medicaments = Medicament::where('pharmacien_id', $pharmacie->id)->get();
         
         return view('client.form-selection', compact('user', 'pharmacie', 'medicaments'));
     }
     
     // TRAITEMENT SÉLECTION
-    public function storeSelection(Request $request)
-    {
-        $request->validate([
-            'pharmacie_id' => 'required|exists:pharmaciens,id',
-            'medicaments' => 'required|array|min:1',
-            'medicaments.*.id' => 'required|exists:medicaments,id',
-            'medicaments.*.quantite' => 'required|integer|min:1',
+   public function storeSelection(Request $request)
+{
+    $request->validate([
+        'pharmacie_id' => 'required|exists:pharmaciens,id',
+        'medicaments' => 'required|json'
+    ]);
+    
+    $medicaments = json_decode($request->medicaments, true);
+    
+    DB::beginTransaction();
+    
+    try {
+        // Créer la commande
+        $commande = Commande::create([
+            'date_commande' => now(),
+            'statut' => 'en_attente',
+            'methode_paiement' => 'cash',
+            'type_commande' => 'selection',
+            'id_client' => Auth::id(),
+            'id_pharmacien' => $request->pharmacie_id
         ]);
         
-        DB::beginTransaction();
-        
-        try {
-            // Créer la commande
-            $commande = Commande::create([
-                'id_client' => Auth::id(),
-                'id_pharmacien' => $request->pharmacie_id,
-                'date_commande' => now(),
-                'statut' => 'en_attente',
-                'methode_paiement' => 'livraison',
-                'type_commande' => 'selection'
-            ]);
-            
-            $total = 0;
-            
-            // Ajouter les lignes de commande
-            foreach ($request->medicaments as $item) {
-                $medicament = Medicament::find($item['id']);
-                
-                LigneCommande::create([
-                    'commande_id' => $commande->id,
-                    'medicament_id' => $item['id'],
+        // Ajouter les lignes de commande
+        foreach($medicaments as $item) {
+            $medicament = Medicament::find($item['id']);
+            if($medicament && !$medicament->necessite_ordonnance) {
+                $commande->ligneMedicaments()->create([
+                    'id_medicament' => $item['id'],
                     'quantite' => $item['quantite'],
-                    'prix_unitaire' => $medicament->prix_unitaire,
-                    'prix_total' => $medicament->prix_unitaire * $item['quantite'],
+                    'prix_total' => $medicament->prix_unitaire * $item['quantite']
                 ]);
-                
-                $total += $medicament->prix_unitaire * $item['quantite'];
             }
-            
-            DB::commit();
-            
-            return redirect()->route('client.suivi-commande', $commande->id)
-                ->with('success', 'Commande créée ! Total: ' . number_format($total, 2) . ' MAD');
-                
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Erreur: ' . $e->getMessage());
         }
+        
+        DB::commit();
+        
+        return redirect()->route('client.commandes')
+            ->with('success', 'Votre commande a été enregistrée avec succès !');
+            
+    } catch (\Exception $e) {
+        DB::rollback();
+        return back()->with('error', 'Erreur: ' . $e->getMessage());
     }
-    
+}
     // Formulaire symptômes
     public function formSymptomes($id)
     {
@@ -232,4 +226,14 @@ class CommandeController extends Controller
             return back()->with('error', 'Erreur: ' . $e->getMessage());
         }
     }
+    public function suiviLivraison($id)
+{
+    $user = Auth::user();
+    $commande = Commande::where('id_client', $user->id)
+        ->with(['pharmacien', 'ligneMedicaments.medicament', 'livraison'])
+        ->findOrFail($id);
+    
+    return view('client.suivi-livraison', compact('user', 'commande'));
+}
+    
 }

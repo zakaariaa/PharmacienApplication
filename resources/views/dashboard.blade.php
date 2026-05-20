@@ -176,8 +176,8 @@
                                 <p class="text-gray-500 text-sm">Commandes livrées</p>
                                 <p class="text-3xl font-bold text-gray-800 mt-1">{{ $stats['commandes_livrees'] }}</p>
                             </div>
-                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                                <i class="fas fa-check-circle text-blue-600 text-xl"></i>
+                            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-check-circle text-purple-600 text-xl"></i>
                             </div>
                         </div>
                     </div>
@@ -190,7 +190,7 @@
                                 <p class="text-3xl font-bold text-gray-800 mt-1">{{ $stats['commandes_en_cours'] }}</p>
                             </div>
                             <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                                <i class="fas fa-spinner fa-spin text-yellow-600 text-xl"></i>
+                                <i class="fas fa-spinner fa-spin text-yellow-500 text-xl"></i>
                             </div>
                         </div>
                     </div>

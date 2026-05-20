@@ -74,4 +74,6 @@ Route::middleware(['auth'])->group(function () {
     // Type 3 : Commande par symptômes
     Route::get('/commande/pharmacie/{id}/symptomes', [CommandeController::class, 'formSymptomes'])->name('client.commande.symptomes.form');
     Route::post('/commande/symptomes/store', [CommandeController::class, 'storeSymptomes'])->name('client.commande.symptomes.store');
+    // Dans le groupe middleware auth
+    Route::get('/suivi-livraison/{id}', [CommandeController::class, 'suiviLivraison'])->name('client.suivi-livraison');
 });
