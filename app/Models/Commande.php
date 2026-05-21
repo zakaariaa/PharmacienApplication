@@ -39,4 +39,8 @@ class Commande extends Model
     {
         return $this->hasOne(Paiement::class, 'id_commande');
     }
+    public function symptomes()
+{
+    return $this->hasMany(Symptome::class, 'id_commande');
+}
 }

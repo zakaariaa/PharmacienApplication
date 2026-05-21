@@ -184,48 +184,34 @@ class CommandeController extends Controller
     }
     
     // TRAITEMENT SYMPTÔMES
-    public function storeSymptomes(Request $request)
-    {
-        $request->validate([
-            'pharmacie_id' => 'required|exists:pharmaciens,id',
-            'age' => 'required|integer|min:0|max:120',
-            'description' => 'required|string|min:10',
-            'allergies' => 'nullable|string',
-        ]);
-        
-        DB::beginTransaction();
-        
-        try {
-            // Créer la commande
-            $commande = Commande::create([
-                'id_client' => Auth::id(),
-                'id_pharmacien' => $request->pharmacie_id,
-                'date_commande' => now(),
-                'statut' => 'en_attente',
-                'methode_paiement' => 'livraison',
-                'type_commande' => 'symptomes'
-            ]);
-            
-            // Créer le symptôme associé
-            $commande->symptome()->create([
-                'id_client' => Auth::id(),
-                'id_pharmacien' => $request->pharmacie_id,
-                'description' => $request->description,
-                'age' => $request->age,
-                'allergies' => $request->allergies,
-                'statut' => 'en_attente'
-            ]);
-            
-            DB::commit();
-            
-            return redirect()->route('client.commandes')
-                ->with('success', 'Votre demande a été envoyée au pharmacien. Il vous proposera des médicaments adaptés.');
-                
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Erreur: ' . $e->getMessage());
-        }
-    }
+ public function storeSymptomes(Request $request)
+{
+    $request->validate([
+        'pharmacie_id' => 'required|exists:pharmaciens,id',
+        'description' => 'required|string|min:10',
+        'allergies' => 'nullable|string'
+    ]);
+    
+    // Créer la commande
+    $commande = Commande::create([
+        'date_commande' => now(),
+        'statut' => 'en_attente',
+        'methode_paiement' => 'cash',
+        'type_commande' => 'symptomes',
+        'id_client' => Auth::id(),
+        'id_pharmacien' => $request->pharmacie_id
+    ]);
+    
+    // Enregistrer les symptômes (sans id_commande)
+    Symptome::create([
+        'description' => $request->description,
+        'allergies' => $request->allergies,
+        'id_client' => Auth::id()
+    ]);
+    
+    return redirect()->route('client.commandes')
+        ->with('success', 'Votre demande a été envoyée au pharmacien !');
+}
     public function suiviLivraison($id)
 {
     $user = Auth::user();
