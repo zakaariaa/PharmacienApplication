@@ -1,19 +1,39 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\PharmacienAuthController;
+use App\Http\Controllers\Api\PharmacienCommandeController;
+use App\Http\Controllers\Api\PharmacienMedicamentController;
+use App\Http\Controllers\Api\LivreurAuthController;
+use App\Http\Controllers\Api\LivreurLivraisonController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "api" middleware group. Make something great!
-|
-*/
+// ==================== API PHARMACIEN (Desktop C#) ====================
+Route::post('/pharmacien/login', [PharmacienAuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/pharmacien/logout', [PharmacienAuthController::class, 'logout']);
+    Route::get('/pharmacien/profil', [PharmacienAuthController::class, 'profil']);
+    
+    // Commandes
+    Route::get('/pharmacien/commandes', [PharmacienCommandeController::class, 'index']);
+    Route::get('/pharmacien/commande/{id}', [PharmacienCommandeController::class, 'show']);
+    Route::put('/pharmacien/commande/{id}/valider', [PharmacienCommandeController::class, 'validerCommande']);
+    Route::put('/pharmacien/commande/{id}/refuser', [PharmacienCommandeController::class, 'refuserCommande']);
+    Route::post('/pharmacien/commande/{id}/proposer', [PharmacienCommandeController::class, 'proposerMedicaments']);
+    Route::put('/pharmacien/ordonnance/{id}/verifier', [PharmacienCommandeController::class, 'verifierOrdonnance']);
+    Route::put('/pharmacien/medicaments/{id}/stock', [PharmacienCommandeController::class, 'mettreAJourStock']);
+    
+    // Livreurs
+    Route::get('/pharmacien/livreurs', [PharmacienCommandeController::class, 'livreursDisponibles']);
+});
+
+// ==================== API LIVREUR (Mobile Java) ====================
+Route::post('/livreur/login', [LivreurAuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/livreur/logout', [LivreurAuthController::class, 'logout']);
+    Route::get('/livreur/profil', [LivreurAuthController::class, 'profil']);
+    
+    Route::get('/livreur/livraisons', [LivreurLivraisonController::class, 'consulterCommandesAttribuees']);
+    Route::put('/livreur/livraison/{id}/statut', [LivreurLivraisonController::class, 'mettreAJourStatutLivraison']);
 });

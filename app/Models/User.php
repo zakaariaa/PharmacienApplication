@@ -3,10 +3,11 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use Notifiable;
+    use HasApiTokens, Notifiable;
 
     protected $fillable = [
         'name', 'prenom', 'email', 'password', 'tel', 'role', 'adresse'
@@ -15,6 +16,12 @@ class User extends Authenticatable
     protected $hidden = [
         'password', 'remember_token'
     ];
+
+    // Ajoutez cette méthode
+    public function pharmacie()
+    {
+        return $this->hasOne(Pharmacie::class, 'user_id');
+    }
 
     public function pharmacien()
     {
