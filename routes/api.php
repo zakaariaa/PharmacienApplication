@@ -25,6 +25,11 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // Livreurs
     Route::get('/pharmacien/livreurs', [PharmacienCommandeController::class, 'livreursDisponibles']);
+    // Gestion des médicaments
+    Route::get('/pharmacien/medicaments', [PharmacienMedicamentController::class, 'index']);
+    Route::post('/pharmacien/medicaments', [PharmacienMedicamentController::class, 'store']);
+    Route::put('/pharmacien/medicaments/{id}', [PharmacienMedicamentController::class, 'update']);
+    Route::delete('/pharmacien/medicaments/{id}', [PharmacienMedicamentController::class, 'destroy']);
 });
 
 // ==================== API LIVREUR (Mobile Java) ====================

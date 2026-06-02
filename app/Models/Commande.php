@@ -14,17 +14,14 @@ class Commande extends Model
     {
         return $this->belongsTo(User::class, 'id_client');
     }
-
     public function pharmacien()
     {
         return $this->belongsTo(Pharmacien::class, 'id_pharmacien');
     }
-
     public function ordonnance()
     {
         return $this->belongsTo(Ordonnance::class, 'id_ordonnance');
     }
-
     public function ligneMedicaments()
     {
         return $this->hasMany(LigneMedicament::class, 'id_commande');
@@ -34,13 +31,12 @@ class Commande extends Model
     {
         return $this->hasOne(Livraison::class, 'id_commande');
     }
-
     public function paiement()
     {
         return $this->hasOne(Paiement::class, 'id_commande');
     }
     public function symptomes()
-{
+    {
     return $this->hasMany(Symptome::class, 'id_commande');
-}
+    }
 }
