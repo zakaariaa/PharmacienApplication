@@ -8,6 +8,7 @@ use App\Models\Livraison;
 use App\Models\Medicament;
 use App\Models\LigneMedicament;
 use App\Models\User;
+use App\Models\Ordonnance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ class PharmacienCommandeController extends Controller
         $pharmacie = $user->pharmacie;
 
         $commandes = Commande::where('id_pharmacien', $pharmacie->id)
-            ->with(['client', 'livraison', 'ligneMedicaments.medicament'])
+          ->with(['client', 'livraison', 'ligneMedicaments.medicament', 'ordonnance'])
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -236,4 +237,16 @@ class PharmacienCommandeController extends Controller
 
         return response()->json($livreurs);
     }
+    //downloadOrdonnance
+    public function downloadOrdonnance($id)
+{
+    $ordonnance = Ordonnance::findOrFail($id);
+    $path = storage_path('app/public/' . $ordonnance->fichier);
+    
+    if (!file_exists($path)) {
+        return response()->json(['message' => 'Fichier non trouvé'], 404);
+    }
+    
+    return response()->download($path);
+}
 }

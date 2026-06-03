@@ -77,47 +77,47 @@ class CommandeController extends Controller
     }
     
     // TRAITEMENT ORDONNANCE
-    public function storeOrdonnance(Request $request)
-    {
-        $request->validate([
-            'pharmacie_id' => 'required|exists:pharmaciens,id',
-            'ordonnance' => 'required|file|mimes:pdf,jpg,png,jpeg|max:5120',
+   public function storeOrdonnance(Request $request)
+{
+    $request->validate([
+        'pharmacie_id' => 'required|exists:pharmaciens,id',
+        'ordonnance' => 'required|file|mimes:pdf,jpg,png,jpeg|max:5120',
+    ]);
+    
+    DB::beginTransaction();
+    
+    try {
+        // Sauvegarder le fichier
+        $path = $request->file('ordonnance')->store('ordonnances', 'public');
+        
+        // Créer l'ordonnance D'ABORD
+        $ordonnance = \App\Models\Ordonnance::create([
+            'fichier' => $path,
+            'date_telechargement' => now(),
+            'statut' => 'en_attente',
+        ]);
+
+        // Créer la commande AVEC id_ordonnance
+        $commande = Commande::create([
+            'id_client' => Auth::id(),
+            'id_pharmacien' => $request->pharmacie_id,
+            'date_commande' => now(),
+            'statut' => 'en_attente',
+            'methode_paiement' => 'livraison',
+            'type_commande' => 'ordonnance',
+            'id_ordonnance' => $ordonnance->id,
         ]);
         
-        DB::beginTransaction();
+        DB::commit();
         
-        try {
-            // Sauvegarder le fichier
-            $path = $request->file('ordonnance')->store('ordonnances', 'public');
+        return redirect()->route('client.commandes')
+            ->with('success', 'Ordonnance envoyée avec succès !');
             
-            // Créer la commande
-            $commande = Commande::create([
-                'id_client' => Auth::id(),
-                'id_pharmacien' => $request->pharmacie_id,
-                'date_commande' => now(),
-                'statut' => 'en_attente',
-                'methode_paiement' => 'livraison',
-                'type_commande' => 'ordonnance'
-            ]);
-            
-            // Créer l'ordonnance associée
-            $commande->ordonnance()->create([
-                'fichier' => $path,
-                'date_telechargement' => now(),
-                'statut' => 'en_attente',
-                'id_client' => Auth::id(),
-            ]);
-            
-            DB::commit();
-            
-            return redirect()->route('client.commandes')
-                ->with('success', 'Ordonnance envoyée avec succès !');
-                
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Erreur lors de l\'envoi: ' . $e->getMessage());
-        }
+    } catch (\Exception $e) {
+        DB::rollback();
+        return back()->with('error', 'Erreur lors de l\'envoi: ' . $e->getMessage());
     }
+}
     
     // Formulaire sélection
     public function formSelection($id)

@@ -22,6 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/pharmacien/commande/{id}/proposer', [PharmacienCommandeController::class, 'proposerMedicaments']);
     Route::put('/pharmacien/ordonnance/{id}/verifier', [PharmacienCommandeController::class, 'verifierOrdonnance']);
     Route::put('/pharmacien/medicaments/{id}/stock', [PharmacienCommandeController::class, 'mettreAJourStock']);
+    //download ordonnace
+    Route::get('/pharmacien/ordonnance/{id}/download', [PharmacienCommandeController::class, 'downloadOrdonnance']);
     
     // Livreurs
     Route::get('/pharmacien/livreurs', [PharmacienCommandeController::class, 'livreursDisponibles']);
