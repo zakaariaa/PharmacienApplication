@@ -29,24 +29,31 @@ class PharmacienCommandeController extends Controller
     }
 
     // Détail d'une commande
-   public function show($id, Request $request)
-{
-    $user = $request->user();
-    $pharmacie = $user->pharmacie;
-
-    $commande = Commande::where('id', $id)
-        ->where('id_pharmacien', $pharmacie->id)
-        ->with(['client', 'livraison', 'ligneMedicaments.medicament', 'ordonnance'])
-        ->first();
-
-    if (!$commande) {
-        return response()->json(['message' => 'Commande non trouvée'], 404);
+    public function show($id, Request $request)
+    {
+        $user = $request->user();
+        $pharmacie = $user->pharmacie;
+    
+        $commande = Commande::where('id', $id)
+            ->where('id_pharmacien', $pharmacie->id)
+            ->with([
+                'client', 
+                'livraison', 
+                'ligneMedicaments.medicament', 
+                'ordonnance',
+                'symptome'  // ← AJOUTER CETTE LIGNE
+            ])
+            ->first();
+    
+        if (!$commande) {
+            return response()->json(['message' => 'Commande non trouvée'], 404);
+        }
+        
+        return response()->json([
+            'message' => 'Commande récupérée',
+            'data' => $commande
+        ]);
     }
-    return response()->json([
-        'message' => 'Commande récupérée',
-        'data' => $commande
-    ]);
-}
 
     // Valider une commande + assigner livreur
     public function validerCommande($id, Request $request)
