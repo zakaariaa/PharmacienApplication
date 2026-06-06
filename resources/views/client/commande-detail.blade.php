@@ -29,6 +29,7 @@
         .progress-dot { position: relative; z-index: 1; width: 40px; height: 40px; margin: 0 auto; background: white; border: 3px solid #e5e7eb; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
         .progress-step.completed .progress-dot { border-color: #0bbc69; background: #0bbc69; color: white; }
         .progress-step.active .progress-dot { border-color: #0bbc69; background: white; color: #0bbc69; box-shadow: 0 0 0 3px rgba(11, 188, 105, 0.2); }
+        .proposition-card { background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); }
     </style>
 </head>
 <body class="antialiased">
@@ -207,12 +208,12 @@
                                 </div>
                                 <div>
                                     <p class="font-semibold text-gray-800 text-lg">{{ $commande->pharmacien->nom_pharmacie ?? 'En attente' }}</p>
-                                   <p class="text-gray-500 text-sm mt-1">
-    <i class="fas fa-map-marker-alt mr-1"></i> {{ $commande->pharmacien->user->adresse ?? 'Adresse non renseignée' }}
-</p>
-<p class="text-gray-500 text-sm">
-    <i class="fas fa-phone mr-1"></i> {{ $commande->pharmacien->user->tel ?? 'Téléphone non renseigné' }}
-</p>
+                                    <p class="text-gray-500 text-sm mt-1">
+                                        <i class="fas fa-map-marker-alt mr-1"></i> {{ $commande->pharmacien->user->adresse ?? 'Adresse non renseignée' }}
+                                    </p>
+                                    <p class="text-gray-500 text-sm">
+                                        <i class="fas fa-phone mr-1"></i> {{ $commande->pharmacien->user->tel ?? 'Téléphone non renseigné' }}
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -251,12 +252,12 @@
                                             @endforeach
                                         </tbody>
                                         <tfoot class="bg-gray-50">
-                                            <tr>
+                                             <tr>
                                                 <td colspan="3" class="px-4 py-3 text-right font-bold">Total</td>
                                                 <td class="px-4 py-3 text-xl font-bold text-green-600">
                                                     {{ number_format($commande->ligneMedicaments->sum('prix_total'), 2) }} MAD
                                                 </td>
-                                            </tr>
+                                             </tr>
                                         </tfoot>
                                     </table>
                                 </div>
@@ -328,8 +329,62 @@
                         </div>
                         @endif
 
-                        <!-- Message pour commande symptômes -->
-                        @if($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() == 0)
+                        <!-- === PROPOSITION DU PHARMACIEN (Commandes Symptômes) === -->
+                        @if($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() > 0 && $commande->statut == 'en_attente')
+                        <div class="proposition-card rounded-xl shadow-sm p-6">
+                            <h3 class="font-bold text-lg text-purple-800 mb-4">
+                                <i class="fas fa-prescription-bottle text-purple-600 mr-2"></i> Proposition du pharmacien
+                            </h3>
+                            <div class="space-y-3">
+                                @foreach($commande->ligneMedicaments as $item)
+                                <div class="flex justify-between items-center border-b border-purple-200 pb-2">
+                                    <div>
+                                        <p class="font-medium text-purple-900">{{ $item->medicament->nom }}</p>
+                                        <p class="text-sm text-purple-600">Quantité: {{ $item->quantite }}</p>
+                                    </div>
+                                    <p class="font-bold text-purple-700">{{ number_format($item->prix_total, 2) }} MAD</p>
+                                </div>
+                                @endforeach
+                                <div class="flex justify-between pt-2 border-t border-purple-300">
+                                    <span class="font-bold text-purple-900">Total</span>
+                                    <span class="font-bold text-purple-900">{{ number_format($commande->ligneMedicaments->sum('prix_total'), 2) }} MAD</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-4 mt-6">
+                                <form method="POST" action="{{ route('client.accepter.proposition', $commande->id) }}">
+                                    @csrf
+                                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg transition flex items-center gap-2">
+                                        <i class="fas fa-check"></i> Accepter la proposition
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('client.refuser.proposition', $commande->id) }}">
+                                    @csrf
+                                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg transition flex items-center gap-2">
+                                        <i class="fas fa-times"></i> Refuser la proposition
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        @endif
+
+                        <!-- === JUSTIFICATION DE REFUS DU PHARMACIEN === -->
+                        @if($commande->statut == 'refusee' && $commande->justification_refus)
+                        <div class="bg-red-50 border border-red-200 rounded-xl p-4">
+                            <div class="flex items-start gap-3">
+                                <i class="fas fa-info-circle text-red-600 mt-1"></i>
+                                <div>
+                                    <p class="font-semibold text-red-800">Commande refusée</p>
+                                    <p class="text-red-700 text-sm mt-1">
+                                        <strong>Motif :</strong> {{ $commande->justification_refus }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+
+                        <!-- Message pour commande symptômes (en attente de proposition) -->
+                        @if($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() == 0 && $commande->statut == 'en_attente')
                         <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
                             <div class="flex items-start gap-3">
                                 <i class="fas fa-info-circle text-blue-600 mt-1"></i>

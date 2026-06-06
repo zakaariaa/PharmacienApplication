@@ -221,5 +221,23 @@ class CommandeController extends Controller
     
     return view('client.suivi-livraison', compact('user', 'commande'));
 }
-    
+public function accepterProposition($id)
+{
+    $commande = Commande::where('id', $id)->where('id_client', Auth::id())->first();
+    if ($commande) {
+        $commande->update(['statut' => 'validee']);
+        return redirect()->back()->with('success', 'Proposition acceptée !');
+    }
+    return redirect()->back()->with('error', 'Commande non trouvée');
+}
+
+public function refuserProposition($id)
+{
+    $commande = Commande::where('id', $id)->where('id_client', Auth::id())->first();
+    if ($commande) {
+        $commande->update(['statut' => 'refusee']);
+        return redirect()->back()->with('success', 'Proposition refusée');
+    }
+    return redirect()->back()->with('error', 'Commande non trouvée');
+}   
 }
