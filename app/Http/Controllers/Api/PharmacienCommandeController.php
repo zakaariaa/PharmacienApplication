@@ -103,7 +103,7 @@ class PharmacienCommandeController extends Controller
     public function refuserCommande($id, Request $request)
     {
         $request->validate([
-            'justification' => 'required|string|min:10'
+            'justification' => 'required|string|min:2'
         ]);
 
         $user = $request->user();
