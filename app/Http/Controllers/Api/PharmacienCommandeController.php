@@ -67,6 +67,7 @@ class PharmacienCommandeController extends Controller
 
         $commande = Commande::where('id', $id)
             ->where('id_pharmacien', $pharmacie->id)
+            ->with('client')
             ->first();
 
         if (!$commande) {
