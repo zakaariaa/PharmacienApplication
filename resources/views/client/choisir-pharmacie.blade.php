@@ -61,7 +61,6 @@
                     </a>
                 </nav>
             </div>
-            
             <div class="p-6 border-t border-white/20">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -71,7 +70,6 @@
                 </form>
             </div>
         </div>
-
         <!-- Main Content -->
         <div class="flex-1 overflow-y-auto">
             <div class="bg-white shadow-sm border-b">
@@ -82,7 +80,6 @@
                     <p class="text-gray-600 mt-1">Sélectionnez la pharmacie qui va traiter votre commande</p>
                 </div>
             </div>
-
             <!-- Barre de recherche -->
             <div class="px-8 py-4 bg-gray-50 border-b">
                 <form method="GET" action="{{ route('client.nouvelle-commande') }}" class="max-w-md">
@@ -107,7 +104,6 @@
                     </p>
                 @endif
             </div>
-
             <div class="px-8 py-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @forelse($pharmacies as $pharmacie)

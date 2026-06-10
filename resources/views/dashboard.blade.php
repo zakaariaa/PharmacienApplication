@@ -120,7 +120,7 @@
                     <i class="fas fa-plus-circle w-5"></i>
                     <span>Nouvelle commande</span>
                 </a>
-                <a href="#" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition">
+                <a href="{{ route('client.suivi-commande', $dernieres_commandes->first()->id) }}" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition">
                     <i class="fas fa-truck w-5"></i>
                     <span>Suivi livraison</span>
                 </a>
