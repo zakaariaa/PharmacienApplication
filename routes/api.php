@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\PharmacienAuthController;
+use App\Http\Controllers\Api\LivreurProfilController;
 use App\Http\Controllers\Api\PharmacienCommandeController;
 use App\Http\Controllers\Api\PharmacienMedicamentController;
 use App\Http\Controllers\Api\LivreurAuthController;
@@ -40,7 +41,7 @@ Route::post('/livreur/login', [LivreurAuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/livreur/logout', [LivreurAuthController::class, 'logout']);
     Route::get('/livreur/profil', [LivreurAuthController::class, 'profil']);
-    
+    Route::put('/livreur/profil', [LivreurProfilController::class, 'update']);
     Route::get('/livreur/livraisons', [LivreurLivraisonController::class, 'consulterCommandesAttribuees']);
     Route::put('/livreur/livraison/{id}/statut', [LivreurLivraisonController::class, 'mettreAJourStatutLivraison']);
 });

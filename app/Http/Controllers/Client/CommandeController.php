@@ -8,6 +8,7 @@ use App\Models\Pharmacie;
 use App\Models\Medicament;
 use App\Models\Symptome;
 use App\Models\LigneCommande;
+use App\Models\Livraison;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -223,12 +224,35 @@ class CommandeController extends Controller
 }
 public function accepterProposition($id)
 {
-    $commande = Commande::where('id', $id)->where('id_client', Auth::id())->first();
-    if ($commande) {
-        $commande->update(['statut' => 'validee']);
-        return redirect()->back()->with('success', 'Proposition acceptée !');
+    $commande = Commande::where('id', $id)
+        ->where('id_client', Auth::id())
+        ->first();
+
+    if ($commande->type_commande !== 'symptomes' || $commande->statut !== 'en_attente') {
+        return redirect()->back()->with('error', 'Action non autorisée');
     }
-    return redirect()->back()->with('error', 'Commande non trouvée');
+
+    DB::beginTransaction();
+
+    try {
+        $commande->update(['statut' => 'en_attente_livreur']);
+        
+        
+        Livraison::create([
+            'adresse_livraison' => Auth::user()->adresse ?? '',
+            'statut'            => 'en_attente',
+            'id_commande'       => $commande->id,
+            'id_livreur'        => null
+        ]);
+
+        DB::commit();
+
+        return redirect()->back()->with('success', 'Proposition acceptée !');
+
+    } catch (\Exception $e) {
+        DB::rollback();
+        return redirect()->back()->with('error', 'Erreur: ' . $e->getMessage());
+    }
 }
 
 public function refuserProposition($id)

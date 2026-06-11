@@ -16,18 +16,18 @@ class PharmacienCommandeController extends Controller
 {
     // Lister toutes les commandes de la pharmacie
     public function index(Request $request)
-    {
-        $user = $request->user();
-        $pharmacie = $user->pharmacie;
+{
+    $user = $request->user();
+    $pharmacie = $user->pharmacie;
 
-        $commandes = Commande::where('id_pharmacien', $pharmacie->id)
-          ->with(['client', 'livraison', 'ligneMedicaments.medicament', 'ordonnance'])
-            ->orderBy('created_at', 'desc')
-            ->get();
+    // Afficher TOUTES les commandes (sans filtre de statut)
+    $commandes = Commande::where('id_pharmacien', $pharmacie->id)
+        ->with(['client', 'livraison', 'ligneMedicaments.medicament', 'ordonnance'])
+        ->orderBy('created_at', 'desc')
+        ->get();
 
-        return response()->json($commandes);
-    }
-
+    return response()->json($commandes);
+}
     // Détail d'une commande
     public function show($id, Request $request)
     {
@@ -57,48 +57,65 @@ class PharmacienCommandeController extends Controller
 
     // Valider une commande + assigner livreur
     public function validerCommande($id, Request $request)
-    {
-        $request->validate([
-            'id_livreur' => 'required|exists:users,id'
+{
+    $request->validate([
+        'id_livreur' => 'required|exists:users,id'
+    ]);
+
+    $user = $request->user();
+    $pharmacie = $user->pharmacie;
+
+    $commande = Commande::where('id', $id)
+        ->where('id_pharmacien', $pharmacie->id)
+        ->with('client')
+        ->first();
+
+    if (!$commande) {
+        return response()->json(['message' => 'Commande non trouvée'], 404);
+    }
+
+    // ⚠️ AJOUTER CETTE CONDITION ⚠️
+    if (!in_array($commande->statut, ['en_attente', 'en_attente_livreur'])) {
+        return response()->json(['message' => 'Commande non validable (statut: ' . $commande->statut . ')'], 400);
+    }
+
+    DB::beginTransaction();
+
+    try {
+        $commande->update([
+            'statut' => 'validee'
         ]);
 
-        $user = $request->user();
-        $pharmacie = $user->pharmacie;
-
-        $commande = Commande::where('id', $id)
-            ->where('id_pharmacien', $pharmacie->id)
-            ->with('client')
-            ->first();
-
-        if (!$commande) {
-            return response()->json(['message' => 'Commande non trouvée'], 404);
-        }
-
-        DB::beginTransaction();
-
-        try {
-            $commande->update([
-                'statut' => 'validee'
+        // Vérifier si une livraison existe déjà (cas symptômes)
+        $livraison = Livraison::where('id_commande', $commande->id)->first();
+        
+        if ($livraison) {
+            // Mettre à jour la livraison existante
+            $livraison->update([
+                'statut' => 'en_cours',
+                'id_livreur' => $request->id_livreur
             ]);
-
+        } else {
+            // Créer une nouvelle livraison
             Livraison::create([
                 'adresse_livraison' => $commande->client->adresse,
                 'statut' => 'en_cours',
                 'id_livreur' => $request->id_livreur,
                 'id_commande' => $commande->id
             ]);
-
-            DB::commit();
-
-            return response()->json([
-                'message' => 'Commande validée et livreur assigné',
-                'commande' => $commande->load('livraison')
-            ]);
-        } catch (\Exception $e) {
-            DB::rollback();
-            return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
         }
+
+        DB::commit();
+
+        return response()->json([
+            'message' => 'Commande validée et livreur assigné',
+            'commande' => $commande->load('livraison')
+        ]);
+    } catch (\Exception $e) {
+        DB::rollback();
+        return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
     }
+}
 
     // Refuser une commande
     public function refuserCommande($id, Request $request)

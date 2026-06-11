@@ -95,25 +95,13 @@
                         @csrf
                         <input type="hidden" name="pharmacie_id" value="{{ $pharmacie->id }}">
                         
-                        <!-- Âge du patient -->
-                        <div class="mb-6">
-                            <label class="block text-gray-700 font-semibold mb-2">
-                                <i class="fas fa-calendar-alt text-purple-500 mr-2"></i> Âge du patient
-                            </label>
-                            <input type="number" name="age" required 
-                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:border-purple-500 focus:outline-none"
-                                placeholder="Ex: 35"
-                                min="0" max="120">
-                            <p class="text-xs text-gray-400 mt-1">Âge du patient pour adapter la recommandation</p>
-                        </div>
-
                         <!-- Description des symptômes -->
                         <div class="mb-6">
                             <label class="block text-gray-700 font-semibold mb-2">
-                                <i class="fas fa-stethoscope text-purple-500 mr-2"></i> Description des symptômes
+                                <i class="fas fa-stethoscope text-green-500 mr-2"></i> Description des symptômes
                             </label>
                             <textarea name="description" rows="6" required
-                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:border-purple-500 focus:outline-none"
+                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
                                 placeholder="Décrivez vos symptômes en détail...&#10;&#10;Exemples :&#10;- Fièvre depuis 2 jours&#10;- Toux sèche&#10;- Maux de tête&#10;- Fatigue générale"></textarea>
                             <p class="text-xs text-gray-400 mt-1">Plus la description est précise, meilleur sera le conseil</p>
                         </div>
@@ -121,28 +109,18 @@
                         <!-- Allergies connues -->
                         <div class="mb-6">
                             <label class="block text-gray-700 font-semibold mb-2">
-                                <i class="fas fa-allergies text-purple-500 mr-2"></i> Allergies connues (optionnel)
+                                <i class="fas fa-allergies text-orange-500 mr-2"></i> Allergies connues (optionnel)
                             </label>
                             <textarea name="allergies" rows="3"
-                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:border-purple-500 focus:outline-none"
+                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
                                 placeholder="Listez vos allergies si vous en avez...&#10;&#10;Exemples :&#10;- Pénicilline&#10;- Arachides&#10;- Pollen"></textarea>
                             <p class="text-xs text-gray-400 mt-1">Cette information est importante pour éviter tout risque</p>
                         </div>
 
-                        <!-- Traitements en cours -->
-                        <div class="mb-6">
-                            <label class="block text-gray-700 font-semibold mb-2">
-                                <i class="fas fa-pills text-purple-500 mr-2"></i> Traitements en cours (optionnel)
-                            </label>
-                            <textarea name="traitements" rows="2"
-                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:border-purple-500 focus:outline-none"
-                                placeholder="Médicaments que vous prenez actuellement..."></textarea>
-                        </div>
-
-                        <!-- Avis -->
-                        <div class="mb-6 bg-purple-50 rounded-lg p-4">
+                        <!-- Avis de non-consultation médicale -->
+                        <div class="mb-6 bg-amber-50 rounded-lg p-4 border border-amber-200">
                             <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="consentement" required class="w-4 h-4">
+                                <input type="checkbox" name="consentement" required class="w-4 h-4 text-green-600">
                                 <span class="text-sm text-gray-700">
                                     J'ai bien noté que les conseils du pharmacien sont à titre indicatif et ne remplacent pas une consultation médicale.
                                 </span>
@@ -151,7 +129,7 @@
 
                         <div class="flex justify-between items-center pt-4">
                             <a href="{{ route('client.choisir-type', $pharmacie->id) }}" 
-                               class="text-gray-500 hover:text-gray-700">
+                               class="text-gray-500 hover:text-gray-700 transition">
                                 <i class="fas fa-arrow-left"></i> Retour
                             </a>
                             <button type="submit" class="btn-primary text-white px-8 py-3 rounded-lg font-semibold">
