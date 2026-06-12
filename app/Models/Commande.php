@@ -7,7 +7,8 @@ class Commande extends Model
 {
     protected $fillable = [
         'date_commande', 'statut', 'methode_paiement',
-        'type_commande', 'id_client', 'id_pharmacien', 'id_ordonnance'
+        'type_commande', 'id_client', 'id_pharmacien', 'id_ordonnance',
+         'justification_refus'
     ];
 
     public function client()

@@ -119,31 +119,32 @@ class PharmacienCommandeController extends Controller
 
     // Refuser une commande
     public function refuserCommande($id, Request $request)
-    {
-        $request->validate([
-            'justification' => 'required|string|min:2'
-        ]);
+{
+    $request->validate([
+        'justification' => 'required|string|min:10'
+    ]);
 
-        $user = $request->user();
-        $pharmacie = $user->pharmacie;
+    $user = $request->user();
+    $pharmacie = $user->pharmacie;
 
-        $commande = Commande::where('id', $id)
-            ->where('id_pharmacien', $pharmacie->id)
-            ->first();
+    $commande = Commande::where('id', $id)
+        ->where('id_pharmacien', $pharmacie->id)
+        ->first();
 
-        if (!$commande) {
-            return response()->json(['message' => 'Commande non trouvée'], 404);
-        }
-
-        $commande->update([
-            'statut' => 'refusee'
-        ]);
-
-        return response()->json([
-            'message' => 'Commande refusée',
-            'commande' => $commande
-        ]);
+    if (!$commande) {
+        return response()->json(['message' => 'Commande non trouvée'], 404);
     }
+
+    $commande->update([
+        'statut' => 'refusee',
+        'justification_refus' => $request->justification  // ← AJOUTER CETTE LIGNE
+    ]);
+
+    return response()->json([
+        'message' => 'Commande refusée',
+        'commande' => $commande
+    ]);
+}
 
     // Proposer des médicaments pour une commande symptômes
     public function proposerMedicaments($id, Request $request)

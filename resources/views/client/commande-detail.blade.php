@@ -210,14 +210,16 @@
             </div>
             @endif
 
-            @if($commande->statut == 'refusee' && $commande->justification_refus)
+            @if($commande->statut == 'refusee')
             <div class="alert-refus rounded-xl p-4 mb-5 flex items-start gap-3">
                 <div class="w-9 h-9 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-times-circle text-red-500"></i>
                 </div>
                 <div>
                     <p class="font-semibold text-red-800 text-sm">Commande refusée</p>
-                    <p class="text-red-700 text-sm mt-0.5"><strong>Motif :</strong> {{ $commande->justification_refus }}</p>
+                    <p class="text-red-700 text-sm mt-0.5">
+                        <strong>Motif :</strong> {{ $commande->justification_refus ?? 'Aucune justification fournie' }}
+                    </p>
                 </div>
             </div>
             @endif
