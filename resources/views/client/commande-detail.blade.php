@@ -17,15 +17,14 @@
         .info-card { transition: all 0.3s ease; }
         .info-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08); }
 
-        /* Statut badges */
         .status { padding: 0.2rem 0.65rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
         .status-en_attente  { background: #fef3c7; color: #d97706; }
+        .status-en_cours     { background: #dbeafe; color: #2563eb; }
         .status-validee     { background: #d1fae5; color: #059669; }
         .status-en_livraison{ background: #dbeafe; color: #2563eb; }
         .status-livree      { background: #d1fae5; color: #059669; }
         .status-refusee     { background: #fee2e2; color: #dc2626; }
 
-        /* Progress bar */
         .progress-step { position: relative; flex: 1; text-align: center; }
         .progress-step:not(:last-child)::before {
             content: ''; position: absolute; top: 19px; left: 50%;
@@ -45,10 +44,7 @@
         .progress-step.completed p, .progress-step.active p { color: #065f46; font-weight: 600; }
         .progress-step.failed p { color: #dc2626; font-weight: 600; }
 
-        /* Proposition card */
         .proposition-card { background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); }
-
-        /* Alert cards */
         .alert-echec    { background: #fff7ed; border: 1px solid #fdba74; }
         .alert-refus    { background: #fef2f2; border: 1px solid #fca5a5; }
         .alert-attente  { background: #eff6ff; border: 1px solid #93c5fd; }
@@ -132,7 +128,7 @@
                         <span class="status status-{{ $commande->statut }}">
                             @switch($commande->statut)
                                 @case('en_attente')   <i class="fas fa-clock"></i> En attente @break
-                                @case('en_attente_livreur')
+                                @case('en_cours')     <i class="fas fa-spinner"></i> En cours @break
                                 @case('validee')      <i class="fas fa-check-circle"></i> Validée @break
                                 @case('en_livraison') <i class="fas fa-truck"></i> En livraison @break
                                 @case('livree')       <i class="fas fa-check-double"></i> Livrée @break
@@ -157,31 +153,26 @@
             <div class="bg-white rounded-xl shadow-sm p-5 mb-5">
                 @php
                     $isEchec = $commande->livraison && $commande->livraison->statut === 'echouee';
-                    $isValidee = in_array($commande->statut, ['validee', 'en_attente_livreur', 'en_livraison', 'livree']);
-                    $isActive = in_array($commande->statut, ['validee', 'en_attente_livreur']);
+                    $isValidee = in_array($commande->statut, ['validee', 'en_cours', 'en_livraison', 'livree']);
+                    $isActive = in_array($commande->statut, ['en_cours', 'validee']);
                 @endphp
                 <div class="flex justify-between items-start">
-                    {{-- Commandée --}}
                     <div class="progress-step completed">
                         <div class="progress-dot"><i class="fas fa-receipt"></i></div>
                         <p>Commandée</p>
                     </div>
-                    {{-- Validée --}}
                     <div class="progress-step {{ $isValidee ? 'completed' : ($isActive ? 'active' : '') }}">
                         <div class="progress-dot"><i class="fas fa-check-circle"></i></div>
                         <p>Validée</p>
                     </div>
-                    {{-- Préparée --}}
                     <div class="progress-step {{ in_array($commande->statut, ['en_livraison','livree']) ? 'completed' : '' }}">
                         <div class="progress-dot"><i class="fas fa-box-open"></i></div>
                         <p>Préparée</p>
                     </div>
-                    {{-- En livraison --}}
                     <div class="progress-step {{ in_array($commande->statut, ['en_livraison','livree']) ? 'completed' : '' }}">
                         <div class="progress-dot"><i class="fas fa-truck"></i></div>
                         <p>En livraison</p>
                     </div>
-                    {{-- Livrée ou Échec --}}
                     @if($isEchec)
                     <div class="progress-step failed">
                         <div class="progress-dot"><i class="fas fa-times"></i></div>
@@ -196,8 +187,10 @@
                 </div>
             </div>
 
-            {{-- ── Alertes statut (échec / refus / livraison ok) ── --}}
-            @if($isEchec && $commande->livraison->justification)
+            {{-- ── ALERTES SÉPARÉES ── --}}
+            
+            {{-- 1. Échec de livraison (livreur) --}}
+            @if($commande->livraison && $commande->livraison->statut == 'echouee' && $commande->livraison->justification)
             <div class="alert-echec rounded-xl p-4 mb-5 flex items-start gap-3">
                 <div class="w-9 h-9 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-exclamation-triangle text-orange-500"></i>
@@ -210,20 +203,22 @@
             </div>
             @endif
 
-            @if($commande->statut == 'refusee')
+            {{-- 2. Commande refusée par le pharmacien --}}
+            @if($commande->statut == 'refusee' && $commande->justification_refus)
             <div class="alert-refus rounded-xl p-4 mb-5 flex items-start gap-3">
                 <div class="w-9 h-9 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-times-circle text-red-500"></i>
                 </div>
                 <div>
-                    <p class="font-semibold text-red-800 text-sm">Commande refusée</p>
+                    <p class="font-semibold text-red-800 text-sm">Commande refusée par le pharmacien</p>
                     <p class="text-red-700 text-sm mt-0.5">
-                        <strong>Motif :</strong> {{ $commande->justification_refus ?? 'Aucune justification fournie' }}
+                        <strong>Motif :</strong> {{ $commande->justification_refus }}
                     </p>
                 </div>
             </div>
             @endif
 
+            {{-- 3. Commande livrée avec succès --}}
             @if($commande->statut == 'livree')
             <div class="alert-livree rounded-xl p-4 mb-5 flex items-start gap-3">
                 <div class="w-9 h-9 bg-green-100 rounded-full flex items-center justify-content flex-shrink-0">
@@ -236,13 +231,10 @@
             </div>
             @endif
 
-            {{-- ── Grille principale ── --}}
+            {{-- ── Grille principale ── (reste identique) --}}
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-                {{-- Colonne gauche (2/3) --}}
                 <div class="lg:col-span-2 space-y-5">
-
-                    {{-- Infos générales --}}
                     <div class="bg-white rounded-xl shadow-sm p-5 info-card">
                         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
                             <i class="fas fa-info-circle text-green-600"></i> Informations générales
@@ -276,7 +268,6 @@
                         </div>
                     </div>
 
-                    {{-- Pharmacie --}}
                     <div class="bg-white rounded-xl shadow-sm p-5 info-card">
                         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
                             <i class="fas fa-store text-green-600"></i> Pharmacie
@@ -297,7 +288,6 @@
                         </div>
                     </div>
 
-                    {{-- Médicaments --}}
                     <div class="bg-white rounded-xl shadow-sm p-5">
                         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
                             <i class="fas fa-pills text-green-600"></i> Médicaments commandés
@@ -346,13 +336,9 @@
                         </div>
                         @endif
                     </div>
-
                 </div>
 
-                {{-- Colonne droite (1/3) --}}
                 <div class="space-y-5">
-
-                    {{-- Résumé --}}
                     <div class="bg-white rounded-xl shadow-sm p-5 info-card">
                         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
                             <i class="fas fa-receipt text-green-600"></i> Résumé
@@ -373,7 +359,6 @@
                         </div>
                     </div>
 
-                    {{-- Adresse de livraison --}}
                     <div class="bg-white rounded-xl shadow-sm p-5 info-card">
                         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
                             <i class="fas fa-map-marker-alt text-green-600"></i> Adresse de livraison
@@ -387,7 +372,6 @@
                         </div>
                     </div>
 
-                    {{-- Ordonnance --}}
                     @if($commande->ordonnance)
                     <div class="bg-white rounded-xl shadow-sm p-5 info-card">
                         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
@@ -405,8 +389,7 @@
                         </div>
                     </div>
                     @endif
-                    
-                    {{-- Proposition du pharmacien --}}
+
                     @if($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() > 0 && $commande->statut == 'en_attente')
                     <div class="proposition-card rounded-xl p-5">
                         <h3 class="font-bold text-purple-800 mb-3 flex items-center gap-2 text-sm">
@@ -430,13 +413,13 @@
                         <div class="flex gap-2 mt-4">
                             <form method="POST" action="{{ route('client.accepter.proposition', $commande->id) }}" class="flex-1">
                                 @csrf
-                                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5">
+                                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition">
                                     <i class="fas fa-check"></i> Accepter
                                 </button>
                             </form>
                             <form method="POST" action="{{ route('client.refuser.proposition', $commande->id) }}" class="flex-1">
                                 @csrf
-                                <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5">
+                                <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg text-xs font-medium transition">
                                     <i class="fas fa-times"></i> Refuser
                                 </button>
                             </form>
@@ -444,7 +427,6 @@
                     </div>
                     @endif
 
-                    {{-- En attente de proposition --}}
                     @if($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() == 0 && $commande->statut == 'en_attente')
                     <div class="alert-attente rounded-xl p-4 text-sm">
                         <div class="flex items-start gap-3">
@@ -456,11 +438,9 @@
                         </div>
                     </div>
                     @endif
-
                 </div>
             </div>
 
-            {{-- ── Boutons action bas de page ── --}}
             <div class="flex gap-3 mt-5">
                 <a href="{{ route('client.commandes') }}"
                    class="flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm text-gray-700 font-medium">

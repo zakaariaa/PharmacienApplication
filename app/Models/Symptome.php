@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 class Symptome extends Model
 {
     protected $fillable = [
-        'description', 'allergies', 'id_client', 'id_pharmacien'
+        'description', 'allergies', 'id_client', 'id_commande'
     ];
 
     public function client()
@@ -14,8 +14,8 @@ class Symptome extends Model
         return $this->belongsTo(User::class, 'id_client');
     }
 
-    public function pharmacien()
+    public function commande()
     {
-        return $this->belongsTo(Pharmacien::class, 'id_pharmacien');
+        return $this->belongsTo(Commande::class, 'id_commande');
     }
 }

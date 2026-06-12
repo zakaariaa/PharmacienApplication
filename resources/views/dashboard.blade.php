@@ -66,10 +66,11 @@
         }
         
         .status-en_attente { background: #fef3c7; color: #d97706; }
+        .status-en_cours { background: #dbeafe; color: #2563eb; }
         .status-validee { background: #d1fae5; color: #059669; }
-        .status-preparation { background: #dbeafe; color: #2563eb; }
-        .status-livraison { background: #ede9fe; color: #7c3aed; }
+        .status-en_livraison { background: #ede9fe; color: #7c3aed; }
         .status-livree { background: #d1fae5; color: #059669; }
+        .status-refusee { background: #fee2e2; color: #dc2626; }
         
         .table-row:hover {
             background: #f9fafb;
@@ -120,7 +121,7 @@
                     <i class="fas fa-plus-circle w-5"></i>
                     <span>Nouvelle commande</span>
                 </a>
-                <a href="{{ route('client.suivi-commande', $dernieres_commandes->first()->id) }}" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition">
+                <a href="{{ route('client.commandes') }}" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition">
                     <i class="fas fa-truck w-5"></i>
                     <span>Suivi livraison</span>
                 </a>
@@ -232,10 +233,11 @@
                                         <span class="status-badge status-{{ $commande->statut }}">
                                             @switch($commande->statut)
                                                 @case('en_attente') En attente @break
+                                                @case('en_cours') En cours @break
                                                 @case('validee') Validée @break
-                                                @case('preparation') Préparation @break
-                                                @case('livraison') Livraison @break
+                                                @case('en_livraison') En livraison @break
                                                 @case('livree') Livrée @break
+                                                @case('refusee') Refusée @break
                                                 @default {{ $commande->statut }}
                                             @endswitch
                                         </span>

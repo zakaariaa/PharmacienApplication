@@ -23,6 +23,7 @@
 
         .status-badge { padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
         .status-en_attente  { background: #fef3c7; color: #d97706; }
+        .status-en_cours     { background: #f3f4f6; color: #374151; }
         .status-validee     { background: #d1fae5; color: #059669; }
         .status-preparation { background: #dbeafe; color: #2563eb; }
         .status-en_livraison{ background: #ede9fe; color: #7c3aed; }
@@ -157,6 +158,7 @@
                             <span class="status-badge status-{{ $commande->statut }}">
                                 @switch($commande->statut)
                                     @case('en_attente')   <i class="fas fa-clock"></i> En attente @break
+                                    @case('en_cours')     <i class="fas fa-spinner"></i> En cours @break
                                     @case('validee')      <i class="fas fa-check-circle"></i> Validée @break
                                     @case('preparation')  <i class="fas fa-box"></i> Préparation @break
                                     @case('en_livraison') <i class="fas fa-truck"></i> En livraison @break
