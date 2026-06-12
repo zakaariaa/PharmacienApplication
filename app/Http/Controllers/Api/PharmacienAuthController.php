@@ -71,4 +71,35 @@ class PharmacienAuthController extends Controller
             ] : null
         ]);
     }
+    public function getStatut(Request $request)
+{
+    $user = $request->user();
+    $pharmacie = $user->pharmacie;
+    
+    return response()->json([
+        'statut_pharmacie' => $pharmacie ? $pharmacie->statut_pharmacie : 'ferme'
+    ]);
+}
+
+public function updateStatut(Request $request)
+{
+    $request->validate([
+        'statut_pharmacie' => 'required|in:ouvert,ferme'
+    ]);
+    
+    $user = $request->user();
+    $pharmacie = $user->pharmacie;
+    
+    if (!$pharmacie) {
+        return response()->json(['message' => 'Pharmacie non trouvée'], 404);
+    }
+    
+    $pharmacie->statut_pharmacie = $request->statut_pharmacie;
+    $pharmacie->save();
+    
+    return response()->json([
+        'message' => 'Statut mis à jour',
+        'statut_pharmacie' => $pharmacie->statut_pharmacie
+    ]);
+}
 }

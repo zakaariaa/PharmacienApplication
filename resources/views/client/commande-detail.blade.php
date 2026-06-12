@@ -405,7 +405,7 @@
                         </div>
                     </div>
                     @endif
-
+                    
                     {{-- Proposition du pharmacien --}}
                     @if($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() > 0 && $commande->statut == 'en_attente')
                     <div class="proposition-card rounded-xl p-5">

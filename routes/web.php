@@ -52,6 +52,9 @@ Route::middleware(['auth'])->group(function () {
     
     // Étape 2 : Choisir le type de commande (après sélection de la pharmacie)
     Route::get('/commande/pharmacie/{id}/type', [CommandeController::class, 'choisirType'])->name('client.choisir-type');
+
+    Route::post('/commande/{id}/accepter-proposition', [CommandeController::class, 'accepterProposition'])->name('client.accepter.proposition');
+Route::post('/commande/{id}/refuser-proposition', [CommandeController::class, 'refuserProposition'])->name('client.refuser.proposition');
     
     // ==================== FORMULAIRES PAR TYPE DE COMMANDE ====================
     // Type 1 : Commande par ordonnance (upload fichier)

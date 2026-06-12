@@ -228,40 +228,63 @@ public function accepterProposition($id)
         ->where('id_client', Auth::id())
         ->first();
 
-    if ($commande->type_commande !== 'symptomes' || $commande->statut !== 'en_attente') {
-        return redirect()->back()->with('error', 'Action non autorisée');
+    if (!$commande) {
+        return redirect()->back()->with('error', 'Commande non trouvée');
     }
 
-    DB::beginTransaction();
-
-    try {
+    // Pour commande symptômes
+    if ($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() > 0 && $commande->statut == 'en_attente')
+    {
+        // Changer le statut
         $commande->update(['statut' => 'en_attente_livreur']);
         
+        // Créer la livraison
+        Livraison::create([
+            'adresse_livraison' => Auth::user()->adresse ?? '',
+            'statut' => 'en_attente',
+            'id_commande' => $commande->id,
+            'id_livreur' => null
+        ]);
+        
+        return redirect()->back()->with('success', 'Proposition acceptée ! La commande va être livrée.');
+    }
+    
+    // Pour commande ordonnance
+    if ($commande->type_commande == 'ordonnance' && $commande->ligneMedicaments->count() > 0 && $commande->statut == 'en_attente_validation')
+    {
+        $commande->update(['statut' => 'validee']);
         
         Livraison::create([
             'adresse_livraison' => Auth::user()->adresse ?? '',
-            'statut'            => 'en_attente',
-            'id_commande'       => $commande->id,
-            'id_livreur'        => null
+            'statut' => 'en_attente',
+            'id_commande' => $commande->id,
+            'id_livreur' => null
         ]);
-
-        DB::commit();
-
+        
         return redirect()->back()->with('success', 'Proposition acceptée !');
-
-    } catch (\Exception $e) {
-        DB::rollback();
-        return redirect()->back()->with('error', 'Erreur: ' . $e->getMessage());
     }
+
+    return redirect()->back()->with('error', 'Action non autorisée');
 }
 
 public function refuserProposition($id)
 {
-    $commande = Commande::where('id', $id)->where('id_client', Auth::id())->first();
-    if ($commande) {
+    $commande = Commande::where('id', $id)
+        ->where('id_client', Auth::id())
+        ->first();
+        
+    if (!$commande) {
+        return redirect()->back()->with('error', 'Commande non trouvée');
+    }
+    
+    if (($commande->type_commande == 'symptomes' || $commande->type_commande == 'ordonnance') && 
+        $commande->ligneMedicaments->count() > 0 && 
+        in_array($commande->statut, ['en_attente', 'en_attente_validation']))
+    {
         $commande->update(['statut' => 'refusee']);
         return redirect()->back()->with('success', 'Proposition refusée');
     }
-    return redirect()->back()->with('error', 'Commande non trouvée');
-}   
+    
+    return redirect()->back()->with('error', 'Action non autorisée');
+}
 }

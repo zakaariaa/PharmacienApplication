@@ -275,4 +275,54 @@ class PharmacienCommandeController extends Controller
     
     return response()->download($path);
 }
+// Proposer des médicaments pour une commande ordonnance
+public function proposerMedicamentsOrdonnance($id, Request $request)
+{
+    $request->validate([
+        'medicaments' => 'required|array',
+        'medicaments.*.id' => 'required|exists:medicaments,id',
+        'medicaments.*.quantite' => 'required|integer|min:1'
+    ]);
+
+    $user = $request->user();
+    $pharmacie = $user->pharmacie;
+
+    $commande = Commande::where('id', $id)
+        ->where('id_pharmacien', $pharmacie->id)
+        ->first();
+
+    if (!$commande) {
+        return response()->json(['message' => 'Commande non trouvée'], 404);
+    }
+
+    DB::beginTransaction();
+
+    try {
+        foreach ($request->medicaments as $item) {
+            $medicament = Medicament::find($item['id']);
+            LigneMedicament::create([
+                'quantite' => $item['quantite'],
+                'prix_total' => $medicament->prix_unitaire * $item['quantite'],
+                'id_commande' => $commande->id,
+                'id_medicament' => $item['id']
+            ]);
+        }
+
+        // Utiliser un statut temporaire pour indiquer une proposition en attente
+        $commande->update(['statut' => 'proposition']);
+
+        DB::commit();
+
+        return response()->json([
+            'message' => 'Médicaments proposés avec succès',
+            'commande' => $commande->load('ligneMedicaments.medicament')
+        ]);
+    } catch (\Exception $e) {
+        DB::rollback();
+        return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
+    }
+}
+
+// Client accepte la proposition
+
 }
