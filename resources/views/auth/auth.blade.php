@@ -1,4 +1,4 @@
-<x-guest-layout>
+﻿<x-guest-layout>
     <style>
         /* Thème pharmaceutique - Vert */
         .auth-tabs {

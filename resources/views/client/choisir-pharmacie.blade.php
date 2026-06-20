@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>PharmaConnect - Choisir une pharmacie</title>
+    <title>MEDICONNECT - Choisir une pharmacie</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -25,7 +25,7 @@
                 <div class="flex items-center gap-3">
                     <i class="fas fa-hand-holding-medical text-3xl"></i>
                     <div>
-                        <h1 class="text-xl font-bold">PharmaConnect</h1>
+                        <h1 class="text-xl font-bold">MEDICONNECT</h1>
                         <p class="text-xs opacity-80">Espace Client</p>
                     </div>
                 </div>
