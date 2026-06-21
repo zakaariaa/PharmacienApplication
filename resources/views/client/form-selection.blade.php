@@ -231,12 +231,16 @@
         
         // Décrémenter
         function decrement(id) {
-            if(cart[id] && cart[id] > 0) {
-                cart[id]--;
-                if(cart[id] === 0) delete cart[id];
-                updateDisplay();
-            }
+    if(cart[id] && cart[id] > 0) {
+        cart[id]--;
+        if(cart[id] === 0) {
+            delete cart[id];
+            // Mettre à jour l'affichage du compteur à 0
+            document.getElementById(`qty-${id}`).textContent = '0';
         }
+        updateDisplay();
+    }
+}
         
         // Attacher les événements (uniquement pour les boutons non désactivés)
         document.querySelectorAll('.increment').forEach(btn => {
