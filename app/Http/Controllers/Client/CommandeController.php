@@ -133,6 +133,17 @@ class CommandeController extends Controller
         DB::beginTransaction();
 
         try {
+            // Vérifier le stock avant de créer la commande
+            foreach ($medicaments as $item) {
+                $medicament = Medicament::find($item['id']);
+                if (!$medicament) {
+                    throw new \Exception("Médicament non trouvé: ID " . $item['id']);
+                }
+                if ($medicament->quantite_stock < $item['quantite']) {
+                    throw new \Exception("Stock insuffisant pour: " . $medicament->nom . " (stock: " . $medicament->quantite_stock . ", demandé: " . $item['quantite'] . ")");
+                }
+            }
+
             $commande = Commande::create([
                 'date_commande' => now(),
                 'statut' => Commande::STATUT_EN_ATTENTE,
@@ -183,7 +194,6 @@ class CommandeController extends Controller
         DB::beginTransaction();
 
         try {
-            // Créer la commande
             $commande = Commande::create([
                 'date_commande' => now(),
                 'statut' => Commande::STATUT_EN_ATTENTE,
@@ -193,7 +203,6 @@ class CommandeController extends Controller
                 'id_pharmacien' => $request->pharmacie_id
             ]);
 
-            // Enregistrer les symptômes LIÉS À LA COMMANDE
             Symptome::create([
                 'description' => $request->description,
                 'allergies' => $request->allergies,
