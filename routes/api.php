@@ -14,7 +14,8 @@ Route::post('/pharmacien/login', [PharmacienAuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/pharmacien/logout', [PharmacienAuthController::class, 'logout']);
     Route::get('/pharmacien/profil', [PharmacienAuthController::class, 'profil']);
-    
+    Route::put('/pharmacien/profil', [PharmacienAuthController::class, 'updateProfil']);
+
     // STATUT PHARMACIE
     Route::get('/pharmacien/statut', [PharmacienAuthController::class, 'getStatut']);
     Route::put('/pharmacien/statut', [PharmacienAuthController::class, 'updateStatut']);
