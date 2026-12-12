@@ -34,7 +34,7 @@ services:
     environment:
       POSTGRES_DB: pharmacien_db
       POSTGRES_USER: pharmacien
-      POSTGRES_PASSWORD: REDACTED_SECRET
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
