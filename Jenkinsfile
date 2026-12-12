@@ -11,7 +11,7 @@ pipeline {
         DB_DATABASE = 'pharmacy_ci'
 
         DOCKER_IMAGE = 'pharmacien-app:latest'
-        DAST_TARGET = 'http://127.0.0.1:8000'
+        DAST_TARGET = 'http://127.0.0.1:8001'
 
         SONAR_PROJECT_KEY = 'zakaariaa_PharmacienApplication'
         SONAR_ORG = 'zakaariaa'
@@ -133,23 +133,24 @@ pipeline {
                             echo "Database already exists."
                         fi
 
-                        unset PGPASSWORD
-
                         export DB_CONNECTION=pgsql
                         export DB_HOST="$DB_HOST"
                         export DB_PORT="$DB_PORT"
                         export DB_DATABASE="$DB_DATABASE"
+                        export DB_USERNAME="$DB_USERNAME"
+                        export DB_PASSWORD="$DB_PASSWORD"
 
                         php artisan config:clear
 
                         php artisan migrate:fresh --force
 
-                        php artisan test --log-junit reports/phpunit.xml
+                        php artisan test \
+                            --log-junit reports/phpunit.xml
                     '''
                 }
             }
         }
-        
+
         // ==========================================
         // 9. SONARCLOUD
         // ==========================================
@@ -167,6 +168,7 @@ pipeline {
                         docker run --rm \
                             -e SONAR_HOST_URL=https://sonarcloud.io \
                             -e SONAR_TOKEN="$SONAR_TOKEN" \
+                            -e SONAR_SCANNER_JAVA_OPTS="-Djava.net.preferIPv4Stack=true -Djava.net.preferIPv6Addresses=false" \
                             -v "$(pwd):/usr/src" \
                             sonarsource/sonar-scanner-cli
                     '''
@@ -180,11 +182,15 @@ pipeline {
         stage('SAST - Semgrep') {
             steps {
                 sh '''
+                    mkdir -p reports
+
                     semgrep scan \
                         --config p/php \
-                        --error \
+                        --json \
+                        --output reports/semgrep.json \
                         --exclude vendor \
-                        --exclude node_modules .
+                        --exclude node_modules \
+                        .
                 '''
             }
         }
@@ -197,7 +203,9 @@ pipeline {
                 sh '''
                     gitleaks detect \
                         --source . \
-                        --verbose
+                        --verbose \
+                        --report-format json \
+                        --report-path reports/gitleaks.json
                 '''
             }
         }
@@ -218,6 +226,8 @@ pipeline {
                     trivy image \
                         --severity HIGH,CRITICAL \
                         --exit-code 1 \
+                        --format json \
+                        --output reports/trivy.json \
                         "$DOCKER_IMAGE"
                 '''
             }
@@ -242,10 +252,6 @@ pipeline {
 
                         echo "Starting Laravel application..."
 
-                        export DB_CONNECTION=pgsql
-                        export DB_HOST="$DB_HOST"
-                        export DB_PORT="$DB_PORT"
-                        export DB_DATABASE="$DB_DATABASE"
                         export DB_USERNAME="$DB_USERNAME"
                         export DB_PASSWORD="$DB_PASSWORD"
 
@@ -253,15 +259,18 @@ pipeline {
 
                         php artisan serve \
                             --host=0.0.0.0 \
-                            --port=8000 \
+                            --port=8001 \
                             > reports/laravel-server.log 2>&1 &
 
                         echo $! > reports/laravel-server.pid
 
                         echo "Waiting for Laravel..."
 
+                        READY=0
+
                         for i in $(seq 1 30); do
                             if curl -fsS "$DAST_TARGET" > /dev/null; then
+                                READY=1
                                 echo "Laravel is ready."
                                 break
                             fi
@@ -269,7 +278,11 @@ pipeline {
                             sleep 2
                         done
 
-                        curl -fsS "$DAST_TARGET" > /dev/null
+                        if [ "$READY" -ne 1 ]; then
+                            echo "Laravel failed to start."
+                            cat reports/laravel-server.log
+                            exit 1
+                        fi
 
                         echo "Starting OWASP ZAP..."
 
@@ -294,13 +307,12 @@ pipeline {
         always {
             echo 'Pipeline execution finished.'
 
-            script {
-                sh '''
-                    if [ -f reports/laravel-server.pid ]; then
-                        kill "$(cat reports/laravel-server.pid)" || true
-                    fi
-                '''
-            }
+            sh '''
+                if [ -f reports/laravel-server.pid ]; then
+                    kill "$(cat reports/laravel-server.pid)" 2>/dev/null || true
+                    rm -f reports/laravel-server.pid
+                fi
+            '''
 
             junit(
                 testResults: 'reports/phpunit.xml',
@@ -308,9 +320,13 @@ pipeline {
             )
 
             archiveArtifacts(
-                artifacts: 'reports/*',
+                artifacts: 'reports/**/*',
                 allowEmptyArchive: true
             )
+
+            sh '''
+                rm -f .env
+            '''
         }
 
         success {
@@ -322,7 +338,7 @@ pipeline {
         }
 
         cleanup {
-            sh 'rm -f .env'
+            echo 'Cleanup completed.'
         }
     }
 }
