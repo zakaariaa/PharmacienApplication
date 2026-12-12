@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -7,7 +8,7 @@ class Pharmacien extends Model
 {
     protected $fillable = [
         'nom_pharmacie', 'statut_pharmacie',
-        'liste_sans_ordonnance', 'liste_avec_ordonnance', 'user_id'
+        'liste_sans_ordonnance', 'liste_avec_ordonnance', 'user_id',
     ];
 
     protected $casts = [

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -7,7 +8,7 @@ class Livraison extends Model
 {
     protected $fillable = [
         'adresse_livraison', 'statut', 'justification',
-        'id_commande', 'id_livreur'
+        'id_commande', 'id_livreur',
     ];
 
     public function commande()

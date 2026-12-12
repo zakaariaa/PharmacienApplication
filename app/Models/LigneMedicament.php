@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -6,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class LigneMedicament extends Model
 {
     protected $fillable = [
-        'quantite', 'prix_total', 'id_commande', 'id_medicament'
+        'quantite', 'prix_total', 'id_commande', 'id_medicament',
     ];
 
     public function commande()

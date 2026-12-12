@@ -13,12 +13,12 @@ class PharmacienMedicamentController extends Controller
     {
         $user = $request->user();
         $pharmacie = $user->pharmacie;
-        
+
         $medicaments = Medicament::where('pharmacien_id', $pharmacie->id)->get();
-        
+
         return response()->json($medicaments);
     }
-    
+
     // Ajouter un médicament
     public function store(Request $request)
     {
@@ -27,67 +27,67 @@ class PharmacienMedicamentController extends Controller
             'prix_unitaire' => 'required|numeric|min:0',
             'quantite_stock' => 'required|integer|min:0',
             'necessite_ordonnance' => 'boolean',
-            'description' => 'nullable|string'
+            'description' => 'nullable|string',
         ]);
-        
+
         $user = $request->user();
         $pharmacie = $user->pharmacie;
-        
+
         $medicament = Medicament::create([
             'nom' => $request->nom,
             'description' => $request->description,
             'prix_unitaire' => $request->prix_unitaire,
             'quantite_stock' => $request->quantite_stock,
             'necessite_ordonnance' => $request->necessite_ordonnance ?? false,
-            'pharmacien_id' => $pharmacie->id
+            'pharmacien_id' => $pharmacie->id,
         ]);
-        
+
         return response()->json([
             'message' => 'Médicament ajouté',
-            'medicament' => $medicament
+            'medicament' => $medicament,
         ], 201);
     }
-    
+
     // Modifier un médicament
     public function update($id, Request $request)
     {
         $user = $request->user();
         $pharmacie = $user->pharmacie;
-        
+
         $medicament = Medicament::where('id', $id)
             ->where('pharmacien_id', $pharmacie->id)
             ->first();
-            
-        if (!$medicament) {
+
+        if (! $medicament) {
             return response()->json(['message' => 'Médicament non trouvé'], 404);
         }
-        
+
         $medicament->update($request->only([
-            'nom', 'description', 'prix_unitaire', 'quantite_stock', 'necessite_ordonnance'
+            'nom', 'description', 'prix_unitaire', 'quantite_stock', 'necessite_ordonnance',
         ]));
-        
+
         return response()->json([
             'message' => 'Médicament modifié',
-            'medicament' => $medicament
+            'medicament' => $medicament,
         ]);
     }
-    
+
     // Supprimer un médicament
     public function destroy($id, Request $request)
     {
         $user = $request->user();
         $pharmacie = $user->pharmacie;
-        
+
         $medicament = Medicament::where('id', $id)
             ->where('pharmacien_id', $pharmacie->id)
             ->first();
-            
-        if (!$medicament) {
+
+        if (! $medicament) {
             return response()->json(['message' => 'Médicament non trouvé'], 404);
         }
-        
+
         $medicament->delete();
-        
+
         return response()->json(['message' => 'Médicament supprimé']);
     }
 }

@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\Api\PharmacienAuthController;
-use App\Http\Controllers\Api\LivreurProfilController;
-use App\Http\Controllers\Api\PharmacienCommandeController;
-use App\Http\Controllers\Api\PharmacienMedicamentController;
 use App\Http\Controllers\Api\LivreurAuthController;
 use App\Http\Controllers\Api\LivreurLivraisonController;
+use App\Http\Controllers\Api\LivreurProfilController;
+use App\Http\Controllers\Api\PharmacienAuthController;
+use App\Http\Controllers\Api\PharmacienCommandeController;
+use App\Http\Controllers\Api\PharmacienMedicamentController;
 use Illuminate\Support\Facades\Route;
 
 // ==================== API PHARMACIEN (Desktop C#) ====================
@@ -19,10 +19,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // STATUT PHARMACIE
     Route::get('/pharmacien/statut', [PharmacienAuthController::class, 'getStatut']);
     Route::put('/pharmacien/statut', [PharmacienAuthController::class, 'updateStatut']);
-    
+
     // Proposer médicaments pour ordonnance
     Route::post('/pharmacien/commande/{id}/proposer-ordonnance', [PharmacienCommandeController::class, 'proposerMedicamentsOrdonnance']);
-    
+
     // Commandes
     Route::get('/pharmacien/commandes', [PharmacienCommandeController::class, 'index']);
     Route::get('/pharmacien/commande/{id}', [PharmacienCommandeController::class, 'show']);
@@ -32,10 +32,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/pharmacien/ordonnance/{id}/verifier', [PharmacienCommandeController::class, 'verifierOrdonnance']);
     Route::put('/pharmacien/medicaments/{id}/stock', [PharmacienCommandeController::class, 'mettreAJourStock']);
     Route::get('/pharmacien/ordonnance/{id}/download', [PharmacienCommandeController::class, 'downloadOrdonnance']);
-    
+
     // Livreurs
     Route::get('/pharmacien/livreurs', [PharmacienCommandeController::class, 'livreursDisponibles']);
-    
+
     // Gestion des médicaments
     Route::get('/pharmacien/medicaments', [PharmacienMedicamentController::class, 'index']);
     Route::post('/pharmacien/medicaments', [PharmacienMedicamentController::class, 'store']);

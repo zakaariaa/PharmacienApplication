@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -10,11 +11,11 @@ class User extends Authenticatable
     use HasApiTokens, Notifiable;
 
     protected $fillable = [
-        'name', 'prenom', 'email', 'password', 'tel', 'role', 'adresse'
+        'name', 'prenom', 'email', 'password', 'tel', 'role', 'adresse',
     ];
 
     protected $hidden = [
-        'password', 'remember_token'
+        'password', 'remember_token',
     ];
 
     // Ajoutez cette méthode

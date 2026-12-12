@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -6,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Ordonnance extends Model
 {
     protected $fillable = [
-        'fichier', 'date_telechargement', 'statut'
+        'fichier', 'date_telechargement', 'statut',
     ];
 
     protected $casts = [

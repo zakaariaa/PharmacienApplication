@@ -14,16 +14,16 @@ class PharmacienAuthController extends Controller
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
 
         $user = User::where('email', $request->email)
             ->where('role', 'pharmacien')
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             return response()->json([
-                'message' => 'Email ou mot de passe incorrect'
+                'message' => 'Email ou mot de passe incorrect',
             ], 401);
         }
 
@@ -38,9 +38,9 @@ class PharmacienAuthController extends Controller
                 'prenom' => $user->prenom,
                 'email' => $user->email,
                 'tel' => $user->tel,
-                'role' => $user->role
+                'role' => $user->role,
             ],
-            'token' => $token
+            'token' => $token,
         ]);
     }
 
@@ -48,6 +48,7 @@ class PharmacienAuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
+
         return response()->json(['message' => 'Déconnexion réussie']);
     }
 
@@ -67,39 +68,40 @@ class PharmacienAuthController extends Controller
             'pharmacie' => $pharmacie ? [
                 'id' => $pharmacie->id,
                 'nom_pharmacie' => $pharmacie->nom_pharmacie,
-                'statut_pharmacie' => $pharmacie->statut_pharmacie
-            ] : null
+                'statut_pharmacie' => $pharmacie->statut_pharmacie,
+            ] : null,
         ]);
     }
-    public function getStatut(Request $request)
-{
-    $user = $request->user();
-    $pharmacie = $user->pharmacie;
-    
-    return response()->json([
-        'statut_pharmacie' => $pharmacie ? $pharmacie->statut_pharmacie : 'ferme'
-    ]);
-}
 
-public function updateStatut(Request $request)
-{
-    $request->validate([
-        'statut_pharmacie' => 'required|in:ouvert,ferme'
-    ]);
-    
-    $user = $request->user();
-    $pharmacie = $user->pharmacie;
-    
-    if (!$pharmacie) {
-        return response()->json(['message' => 'Pharmacie non trouvée'], 404);
+    public function getStatut(Request $request)
+    {
+        $user = $request->user();
+        $pharmacie = $user->pharmacie;
+
+        return response()->json([
+            'statut_pharmacie' => $pharmacie ? $pharmacie->statut_pharmacie : 'ferme',
+        ]);
     }
-    
-    $pharmacie->statut_pharmacie = $request->statut_pharmacie;
-    $pharmacie->save();
-    
-    return response()->json([
-        'message' => 'Statut mis à jour',
-        'statut_pharmacie' => $pharmacie->statut_pharmacie
-    ]);
-}
+
+    public function updateStatut(Request $request)
+    {
+        $request->validate([
+            'statut_pharmacie' => 'required|in:ouvert,ferme',
+        ]);
+
+        $user = $request->user();
+        $pharmacie = $user->pharmacie;
+
+        if (! $pharmacie) {
+            return response()->json(['message' => 'Pharmacie non trouvée'], 404);
+        }
+
+        $pharmacie->statut_pharmacie = $request->statut_pharmacie;
+        $pharmacie->save();
+
+        return response()->json([
+            'message' => 'Statut mis à jour',
+            'statut_pharmacie' => $pharmacie->statut_pharmacie,
+        ]);
+    }
 }
