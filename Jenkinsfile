@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -12,14 +13,16 @@ pipeline {
 
         DOCKER_IMAGE = 'pharmacien-app:latest'
         DAST_TARGET = 'http://127.0.0.1:8000'
-        
-        // Configuration SonarCloud
+
         SONAR_PROJECT_KEY = 'zakaariaa_PharmacienApplication'
         SONAR_ORG = 'zakaariaa'
     }
 
     stages {
 
+        // ==========================================
+        // 1. CHECKOUT
+        // ==========================================
         stage('Checkout') {
             steps {
                 echo 'Cloning PharmacienApplication...'
@@ -27,24 +30,41 @@ pipeline {
             }
         }
 
+        // ==========================================
+        // 2. COMPOSER
+        // ==========================================
         stage('Composer Install') {
             steps {
-                sh 'composer install --no-interaction --prefer-dist --no-progress'
+                sh '''
+                    composer install \
+                        --no-interaction \
+                        --prefer-dist \
+                        --no-progress
+                '''
             }
         }
 
+        // ==========================================
+        // 3. NPM
+        // ==========================================
         stage('NPM Install') {
             steps {
                 sh 'npm ci'
             }
         }
 
+        // ==========================================
+        // 4. FRONTEND BUILD
+        // ==========================================
         stage('Frontend Build') {
             steps {
                 sh 'npm run build'
             }
         }
 
+        // ==========================================
+        // 5. LARAVEL SETUP
+        // ==========================================
         stage('Laravel Setup') {
             steps {
                 sh '''
@@ -55,12 +75,18 @@ pipeline {
             }
         }
 
+        // ==========================================
+        // 6. CODE QUALITY
+        // ==========================================
         stage('Code Quality - Pint') {
             steps {
                 sh 'vendor/bin/pint --test'
             }
         }
 
+        // ==========================================
+        // 7. DEPENDENCY AUDIT
+        // ==========================================
         stage('Dependency Audit') {
             steps {
                 sh '''
@@ -70,6 +96,9 @@ pipeline {
             }
         }
 
+        // ==========================================
+        // 8. DATABASE + TESTS
+        // ==========================================
         stage('Tests - PHPUnit') {
             steps {
                 withCredentials([
@@ -80,10 +109,42 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        export DB_USERNAME="$DB_USERNAME"
-                        export DB_PASSWORD="$DB_PASSWORD"
+                        set -e
+
+                        export PGPASSWORD="$DB_PASSWORD"
+
+                        echo "Checking PostgreSQL database..."
+
+                        DB_EXISTS=$(psql \
+                            -h "$DB_HOST" \
+                            -p "$DB_PORT" \
+                            -U "$DB_USERNAME" \
+                            -d postgres \
+                            -tAc "SELECT 1 FROM pg_database WHERE datname = '$DB_DATABASE'")
+
+                        if [ "$DB_EXISTS" != "1" ]; then
+                            echo "Creating database $DB_DATABASE..."
+
+                            createdb \
+                                -h "$DB_HOST" \
+                                -p "$DB_PORT" \
+                                -U "$DB_USERNAME" \
+                                "$DB_DATABASE"
+                        else
+                            echo "Database already exists."
+                        fi
+
+                        unset PGPASSWORD
+
+                        export DB_CONNECTION=pgsql
+                        export DB_HOST="$DB_HOST"
+                        export DB_PORT="$DB_PORT"
+                        export DB_DATABASE="$DB_DATABASE"
+
                         php artisan config:clear
+
                         php artisan migrate:fresh --force
+
                         php artisan test --log-junit reports/phpunit.xml
                     '''
                 }
@@ -91,7 +152,7 @@ pipeline {
         }
 
         // ==========================================
-        // NOUVELLE ÉTAPE : SONARQUBE CLOUD
+        // 9. SONARCLOUD
         // ==========================================
         stage('SonarQube Analysis') {
             steps {
@@ -107,57 +168,153 @@ pipeline {
             }
         }
 
+        // ==========================================
+        // 10. SAST - SEMGREP
+        // ==========================================
         stage('SAST - Semgrep') {
             steps {
                 sh '''
-                    semgrep scan --config p/php --error --exclude vendor --exclude node_modules .
+                    semgrep scan \
+                        --config p/php \
+                        --error \
+                        --exclude vendor \
+                        --exclude node_modules .
                 '''
             }
         }
 
+        // ==========================================
+        // 11. SECRETS SCAN
+        // ==========================================
         stage('Secrets Scan - Gitleaks') {
             steps {
-                sh 'gitleaks detect --source . --verbose'
+                sh '''
+                    gitleaks detect \
+                        --source . \
+                        --verbose
+                '''
             }
         }
 
+        // ==========================================
+        // 12. DOCKER BUILD + TRIVY
+        // ==========================================
         stage('Docker Build + Trivy') {
             when {
-                expression { fileExists('Dockerfile') }
+                expression {
+                    fileExists('Dockerfile')
+                }
             }
             steps {
                 sh '''
                     docker build -t "$DOCKER_IMAGE" .
-                    trivy image --severity HIGH,CRITICAL --exit-code 1 "$DOCKER_IMAGE"
+
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 1 \
+                        "$DOCKER_IMAGE"
                 '''
             }
         }
 
+        // ==========================================
+        // 13. DAST - OWASP ZAP
+        // ==========================================
         stage('DAST - OWASP ZAP') {
             steps {
-                sh '''
-                    mkdir -p reports
-                    docker run --rm --network host \
-                        -v "$WORKSPACE/reports:/zap/wrk/:rw" \
-                        ghcr.io/zaproxy/zaproxy:stable \
-                        zap-baseline.py -t "$DAST_TARGET" -J zap-report.json -r zap-report.html
-                '''
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'postgres-ci',
+                        usernameVariable: 'DB_USERNAME',
+                        passwordVariable: 'DB_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        set -e
+
+                        mkdir -p reports
+
+                        echo "Starting Laravel application..."
+
+                        export DB_CONNECTION=pgsql
+                        export DB_HOST="$DB_HOST"
+                        export DB_PORT="$DB_PORT"
+                        export DB_DATABASE="$DB_DATABASE"
+                        export DB_USERNAME="$DB_USERNAME"
+                        export DB_PASSWORD="$DB_PASSWORD"
+
+                        php artisan config:clear
+
+                        php artisan serve \
+                            --host=0.0.0.0 \
+                            --port=8000 \
+                            > reports/laravel-server.log 2>&1 &
+
+                        echo $! > reports/laravel-server.pid
+
+                        echo "Waiting for Laravel..."
+
+                        for i in $(seq 1 30); do
+                            if curl -fsS "$DAST_TARGET" > /dev/null; then
+                                echo "Laravel is ready."
+                                break
+                            fi
+
+                            sleep 2
+                        done
+
+                        curl -fsS "$DAST_TARGET" > /dev/null
+
+                        echo "Starting OWASP ZAP..."
+
+                        docker run --rm --network host \
+                            -v "$WORKSPACE/reports:/zap/wrk/:rw" \
+                            ghcr.io/zaproxy/zaproxy:stable \
+                            zap-baseline.py \
+                            -t "$DAST_TARGET" \
+                            -J zap-report.json \
+                            -r zap-report.html
+                    '''
+                }
             }
         }
     }
 
+    // ==========================================
+    // POST ACTIONS
+    // ==========================================
     post {
+
         always {
             echo 'Pipeline execution finished.'
-            junit(testResults: 'reports/phpunit.xml', allowEmptyResults: true)
-            archiveArtifacts(artifacts: 'reports/*', allowEmptyArchive: true)
+
+            script {
+                sh '''
+                    if [ -f reports/laravel-server.pid ]; then
+                        kill "$(cat reports/laravel-server.pid)" || true
+                    fi
+                '''
+            }
+
+            junit(
+                testResults: 'reports/phpunit.xml',
+                allowEmptyResults: true
+            )
+
+            archiveArtifacts(
+                artifacts: 'reports/*',
+                allowEmptyArchive: true
+            )
         }
+
         success {
             echo 'SUCCESS: All pipeline stages passed!'
         }
+
         failure {
             echo 'FAILURE: One or more pipeline stages failed!'
         }
+
         cleanup {
             sh 'rm -f .env'
         }
