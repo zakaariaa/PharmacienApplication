@@ -14,16 +14,16 @@ class LivreurAuthController extends Controller
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
 
         $user = User::where('email', $request->email)
             ->where('role', 'livreur')
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             return response()->json([
-                'message' => 'Email ou mot de passe incorrect'
+                'message' => 'Email ou mot de passe incorrect',
             ], 401);
         }
 
@@ -38,9 +38,9 @@ class LivreurAuthController extends Controller
                 'prenom' => $user->prenom,
                 'email' => $user->email,
                 'tel' => $user->tel,
-                'role' => $user->role
+                'role' => $user->role,
             ],
-            'token' => $token
+            'token' => $token,
         ]);
     }
 
@@ -48,6 +48,7 @@ class LivreurAuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
+
         return response()->json(['message' => 'Déconnexion réussie']);
     }
 

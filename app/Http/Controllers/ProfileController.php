@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
@@ -22,7 +21,7 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
-        
+
         // Vérifier si c'est une mise à jour du mot de passe
         if ($request->has('update_password')) {
             $request->validate([
@@ -35,7 +34,7 @@ class ProfileController extends Controller
 
             return redirect()->route('profile.edit')->with('success', 'Mot de passe modifié avec succès !');
         }
-        
+
         // Mise à jour des informations normales
         $user->fill($request->validated());
 

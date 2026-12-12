@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
+use App\Models\LigneMedicament;
 use App\Models\Livraison;
 use App\Models\Medicament;
-use App\Models\LigneMedicament;
-use App\Models\User;
 use App\Models\Ordonnance;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -39,24 +39,24 @@ class PharmacienCommandeController extends Controller
                 'livraison',
                 'ligneMedicaments.medicament',
                 'ordonnance',
-                'symptome'
+                'symptome',
             ])
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return response()->json(['message' => 'Commande non trouvée'], 404);
         }
 
         return response()->json([
             'message' => 'Commande récupérée',
-            'data' => $commande
+            'data' => $commande,
         ]);
     }
 
     public function validerCommande($id, Request $request)
     {
         $request->validate([
-            'id_livreur' => 'required|exists:users,id'
+            'id_livreur' => 'required|exists:users,id',
         ]);
 
         $user = $request->user();
@@ -68,40 +68,37 @@ class PharmacienCommandeController extends Controller
             ->with('ligneMedicaments.medicament')
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return response()->json(['message' => 'Commande non trouvée'], 404);
         }
 
         // ========== VÉRIFICATION POUR ORDONNANCE ==========
-        if ($commande->type_commande == "ordonnance")
-        {
+        if ($commande->type_commande == 'ordonnance') {
             // Vérifier le statut
-            if ($commande->statut != "en_attente") {
-                return response()->json(['message' => 'Commande non validable (statut: ' . $commande->statut . ')'], 400);
+            if ($commande->statut != 'en_attente') {
+                return response()->json(['message' => 'Commande non validable (statut: '.$commande->statut.')'], 400);
             }
-            
+
             // ⚠️ Vérifier que des médicaments ont été proposés
             if ($commande->ligneMedicaments->count() == 0) {
                 return response()->json([
-                    'message' => 'Impossible de valider : vous devez d\'abord proposer des médicaments pour cette ordonnance.'
+                    'message' => 'Impossible de valider : vous devez d\'abord proposer des médicaments pour cette ordonnance.',
                 ], 400);
             }
         }
         // ==============================================
 
         // Pour SELECTION : validation directe
-        if ($commande->type_commande == "selection")
-        {
-            if ($commande->statut != "en_attente") {
-                return response()->json(['message' => 'Commande non validable (statut: ' . $commande->statut . ')'], 400);
+        if ($commande->type_commande == 'selection') {
+            if ($commande->statut != 'en_attente') {
+                return response()->json(['message' => 'Commande non validable (statut: '.$commande->statut.')'], 400);
             }
         }
 
         // Pour SYMPTOMES : validation seulement si en_cours
-        if ($commande->type_commande == "symptomes")
-        {
-            if ($commande->statut != "en_cours") {
-                return response()->json(['message' => 'Commande non validable (statut: ' . $commande->statut . ')'], 400);
+        if ($commande->type_commande == 'symptomes') {
+            if ($commande->statut != 'en_cours') {
+                return response()->json(['message' => 'Commande non validable (statut: '.$commande->statut.')'], 400);
             }
         }
 
@@ -114,7 +111,7 @@ class PharmacienCommandeController extends Controller
                 if ($medicament) {
                     $nouveauStock = $medicament->quantite_stock - $ligne->quantite;
                     if ($nouveauStock < 0) {
-                        throw new \Exception("Stock insuffisant pour le médicament: " . $medicament->nom . " (stock: " . $medicament->quantite_stock . ", demandé: " . $ligne->quantite . ")");
+                        throw new \Exception('Stock insuffisant pour le médicament: '.$medicament->nom.' (stock: '.$medicament->quantite_stock.', demandé: '.$ligne->quantite.')');
                     }
                     $medicament->update(['quantite_stock' => $nouveauStock]);
                 }
@@ -127,14 +124,14 @@ class PharmacienCommandeController extends Controller
             if ($livraison) {
                 $livraison->update([
                     'statut' => 'en_attente',
-                    'id_livreur' => $request->id_livreur
+                    'id_livreur' => $request->id_livreur,
                 ]);
             } else {
                 Livraison::create([
                     'adresse_livraison' => $commande->client->adresse,
                     'statut' => 'en_attente',
                     'id_livreur' => $request->id_livreur,
-                    'id_commande' => $commande->id
+                    'id_commande' => $commande->id,
                 ]);
             }
 
@@ -142,18 +139,19 @@ class PharmacienCommandeController extends Controller
 
             return response()->json([
                 'message' => 'Commande validée, livreur assigné et stock mis à jour',
-                'commande' => $commande->load('livraison')
+                'commande' => $commande->load('livraison'),
             ]);
         } catch (\Exception $e) {
             DB::rollback();
-            return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
+
+            return response()->json(['message' => 'Erreur: '.$e->getMessage()], 500);
         }
     }
 
     public function refuserCommande($id, Request $request)
     {
         $request->validate([
-            'justification' => 'required|string|min:3'
+            'justification' => 'required|string|min:3',
         ]);
 
         $user = $request->user();
@@ -163,18 +161,18 @@ class PharmacienCommandeController extends Controller
             ->where('id_pharmacien', $pharmacie->id)
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return response()->json(['message' => 'Commande non trouvée'], 404);
         }
 
         $commande->update([
             'statut' => Commande::STATUT_REFUSEE,
-            'justification_refus' => $request->justification
+            'justification_refus' => $request->justification,
         ]);
 
         return response()->json([
             'message' => 'Commande refusée',
-            'commande' => $commande
+            'commande' => $commande,
         ]);
     }
 
@@ -183,7 +181,7 @@ class PharmacienCommandeController extends Controller
         $request->validate([
             'medicaments' => 'required|array',
             'medicaments.*.id' => 'required|exists:medicaments,id',
-            'medicaments.*.quantite' => 'required|integer|min:1'
+            'medicaments.*.quantite' => 'required|integer|min:1',
         ]);
 
         $user = $request->user();
@@ -193,7 +191,7 @@ class PharmacienCommandeController extends Controller
             ->where('id_pharmacien', $pharmacie->id)
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return response()->json(['message' => 'Commande non trouvée'], 404);
         }
 
@@ -203,11 +201,11 @@ class PharmacienCommandeController extends Controller
             // Vérifier le stock avant de proposer
             foreach ($request->medicaments as $item) {
                 $medicament = Medicament::find($item['id']);
-                if (!$medicament) {
-                    throw new \Exception("Médicament non trouvé: ID " . $item['id']);
+                if (! $medicament) {
+                    throw new \Exception('Médicament non trouvé: ID '.$item['id']);
                 }
                 if ($medicament->quantite_stock < $item['quantite']) {
-                    throw new \Exception("Stock insuffisant pour: " . $medicament->nom . " (stock: " . $medicament->quantite_stock . ", demandé: " . $item['quantite'] . ")");
+                    throw new \Exception('Stock insuffisant pour: '.$medicament->nom.' (stock: '.$medicament->quantite_stock.', demandé: '.$item['quantite'].')');
                 }
             }
 
@@ -218,7 +216,7 @@ class PharmacienCommandeController extends Controller
                     'quantite' => $item['quantite'],
                     'prix_total' => $medicament->prix_unitaire * $item['quantite'],
                     'id_commande' => $commande->id,
-                    'id_medicament' => $item['id']
+                    'id_medicament' => $item['id'],
                 ]);
             }
 
@@ -226,11 +224,12 @@ class PharmacienCommandeController extends Controller
 
             return response()->json([
                 'message' => 'Médicaments proposés avec succès',
-                'commande' => $commande->load('ligneMedicaments.medicament')
+                'commande' => $commande->load('ligneMedicaments.medicament'),
             ]);
         } catch (\Exception $e) {
             DB::rollback();
-            return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
+
+            return response()->json(['message' => 'Erreur: '.$e->getMessage()], 500);
         }
     }
 
@@ -239,7 +238,7 @@ class PharmacienCommandeController extends Controller
         $request->validate([
             'medicaments' => 'required|array',
             'medicaments.*.id' => 'required|exists:medicaments,id',
-            'medicaments.*.quantite' => 'required|integer|min:1'
+            'medicaments.*.quantite' => 'required|integer|min:1',
         ]);
 
         $user = $request->user();
@@ -249,7 +248,7 @@ class PharmacienCommandeController extends Controller
             ->where('id_pharmacien', $pharmacie->id)
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return response()->json(['message' => 'Commande non trouvée'], 404);
         }
 
@@ -259,11 +258,11 @@ class PharmacienCommandeController extends Controller
             // Vérifier le stock avant de proposer
             foreach ($request->medicaments as $item) {
                 $medicament = Medicament::find($item['id']);
-                if (!$medicament) {
-                    throw new \Exception("Médicament non trouvé: ID " . $item['id']);
+                if (! $medicament) {
+                    throw new \Exception('Médicament non trouvé: ID '.$item['id']);
                 }
                 if ($medicament->quantite_stock < $item['quantite']) {
-                    throw new \Exception("Stock insuffisant pour: " . $medicament->nom . " (stock: " . $medicament->quantite_stock . ", demandé: " . $item['quantite'] . ")");
+                    throw new \Exception('Stock insuffisant pour: '.$medicament->nom.' (stock: '.$medicament->quantite_stock.', demandé: '.$item['quantite'].')');
                 }
             }
 
@@ -273,7 +272,7 @@ class PharmacienCommandeController extends Controller
                     'quantite' => $item['quantite'],
                     'prix_total' => $medicament->prix_unitaire * $item['quantite'],
                     'id_commande' => $commande->id,
-                    'id_medicament' => $item['id']
+                    'id_medicament' => $item['id'],
                 ]);
             }
 
@@ -281,20 +280,21 @@ class PharmacienCommandeController extends Controller
 
             return response()->json([
                 'message' => 'Médicaments proposés avec succès',
-                'commande' => $commande->load('ligneMedicaments.medicament')
+                'commande' => $commande->load('ligneMedicaments.medicament'),
             ]);
         } catch (\Exception $e) {
             DB::rollback();
-            return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
+
+            return response()->json(['message' => 'Erreur: '.$e->getMessage()], 500);
         }
     }
 
     public function downloadOrdonnance($id)
     {
         $ordonnance = Ordonnance::findOrFail($id);
-        $path = storage_path('app/public/' . $ordonnance->fichier);
+        $path = storage_path('app/public/'.$ordonnance->fichier);
 
-        if (!file_exists($path)) {
+        if (! file_exists($path)) {
             return response()->json(['message' => 'Fichier non trouvé'], 404);
         }
 
@@ -308,30 +308,31 @@ class PharmacienCommandeController extends Controller
 
         return response()->json($livreurs);
     }
+
     public function mettreAJourStock($id, Request $request)
-{
-    $request->validate([
-        'quantite_stock' => 'required|integer|min:0'
-    ]);
+    {
+        $request->validate([
+            'quantite_stock' => 'required|integer|min:0',
+        ]);
 
-    $user = $request->user();
-    $pharmacie = $user->pharmacie;
+        $user = $request->user();
+        $pharmacie = $user->pharmacie;
 
-    $medicament = Medicament::where('id', $id)
-        ->where('pharmacien_id', $pharmacie->id)
-        ->first();
+        $medicament = Medicament::where('id', $id)
+            ->where('pharmacien_id', $pharmacie->id)
+            ->first();
 
-    if (!$medicament) {
-        return response()->json(['message' => 'Médicament non trouvé'], 404);
+        if (! $medicament) {
+            return response()->json(['message' => 'Médicament non trouvé'], 404);
+        }
+
+        $medicament->update([
+            'quantite_stock' => $request->quantite_stock,
+        ]);
+
+        return response()->json([
+            'message' => 'Stock mis à jour avec succès',
+            'medicament' => $medicament,
+        ]);
     }
-
-    $medicament->update([
-        'quantite_stock' => $request->quantite_stock
-    ]);
-
-    return response()->json([
-        'message' => 'Stock mis à jour avec succès',
-        'medicament' => $medicament
-    ]);
-}
 }

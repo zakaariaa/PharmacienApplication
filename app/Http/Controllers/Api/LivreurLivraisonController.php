@@ -24,7 +24,7 @@ class LivreurLivraisonController extends Controller
     public function mettreAJourStatutLivraison($id, Request $request)
     {
         $request->validate([
-            'statut' => 'required|in:en_cours,livree,echouee'
+            'statut' => 'required|in:en_cours,livree,echouee',
         ]);
 
         $user = $request->user();
@@ -33,13 +33,13 @@ class LivreurLivraisonController extends Controller
             ->where('id_livreur', $user->id)
             ->first();
 
-        if (!$livraison) {
+        if (! $livraison) {
             return response()->json(['message' => 'Livraison non trouvée'], 404);
         }
 
         if ($request->statut == 'echouee') {
             $request->validate([
-                'justification' => 'required|string|min:10'
+                'justification' => 'required|string|min:10',
             ]);
             $livraison->justification = $request->justification;
         }
@@ -58,7 +58,7 @@ class LivreurLivraisonController extends Controller
 
         return response()->json([
             'message' => 'Statut mis à jour',
-            'livraison' => $livraison
+            'livraison' => $livraison,
         ]);
     }
 }

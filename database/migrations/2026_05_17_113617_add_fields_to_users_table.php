@@ -9,20 +9,20 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-public function up(): void
-{
-    Schema::table('users', function (Blueprint $table) {
-        $table->string('prenom')->nullable();
-        $table->string('tel')->nullable();
-        $table->enum('role', ['client', 'pharmacien', 'livreur'])->default('client');
-        $table->string('adresse')->nullable(); // pour le client
-    });
-}
+    public function up(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('prenom')->nullable();
+            $table->string('tel')->nullable();
+            $table->enum('role', ['client', 'pharmacien', 'livreur'])->default('client');
+            $table->string('adresse')->nullable(); // pour le client
+        });
+    }
 
-public function down(): void
-{
-    Schema::table('users', function (Blueprint $table) {
-        $table->dropColumn(['prenom', 'tel', 'role', 'adresse']);
-    });
-}
+    public function down(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropColumn(['prenom', 'tel', 'role', 'adresse']);
+        });
+    }
 };

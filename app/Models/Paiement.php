@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -6,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Paiement extends Model
 {
     protected $fillable = [
-        'montant', 'methode', 'statue', 'date_paiement', 'id_commande'
+        'montant', 'methode', 'statue', 'date_paiement', 'id_commande',
     ];
 
     protected $casts = [

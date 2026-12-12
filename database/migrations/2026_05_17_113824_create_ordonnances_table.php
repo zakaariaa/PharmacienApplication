@@ -9,19 +9,19 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-public function up(): void
-{
-    Schema::create('ordonnances', function (Blueprint $table) {
-        $table->id();
-        $table->string('fichier');
-        $table->date('date_telechargement');
-        $table->string('statut')->default('en_attente'); // en_attente | validee | refusee
-        $table->timestamps();
-    });
-}
+    public function up(): void
+    {
+        Schema::create('ordonnances', function (Blueprint $table) {
+            $table->id();
+            $table->string('fichier');
+            $table->date('date_telechargement');
+            $table->string('statut')->default('en_attente'); // en_attente | validee | refusee
+            $table->timestamps();
+        });
+    }
 
-public function down(): void
-{
-    Schema::dropIfExists('ordonnances');
-}
+    public function down(): void
+    {
+        Schema::dropIfExists('ordonnances');
+    }
 };

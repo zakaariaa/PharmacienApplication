@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
-use App\Models\Pharmacie;
-use App\Models\Medicament;
-use App\Models\Symptome;
 use App\Models\Livraison;
+use App\Models\Medicament;
+use App\Models\Pharmacie;
+use App\Models\Symptome;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -43,12 +43,12 @@ class CommandeController extends Controller
         $query = Pharmacie::with('pharmacien')->where('statut_pharmacie', 'ouvert');
 
         if ($search) {
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('nom_pharmacie', 'like', "%{$search}%")
-                  ->orWhereHas('pharmacien', function($q2) use ($search) {
-                      $q2->where('adresse', 'like', "%{$search}%")
-                         ->orWhere('name', 'like', "%{$search}%");
-                  });
+                    ->orWhereHas('pharmacien', function ($q2) use ($search) {
+                        $q2->where('adresse', 'like', "%{$search}%")
+                            ->orWhere('name', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -108,7 +108,8 @@ class CommandeController extends Controller
 
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->with('error', 'Erreur lors de l\'envoi: ' . $e->getMessage());
+
+            return back()->with('error', 'Erreur lors de l\'envoi: '.$e->getMessage());
         }
     }
 
@@ -125,7 +126,7 @@ class CommandeController extends Controller
     {
         $request->validate([
             'pharmacie_id' => 'required|exists:pharmaciens,id',
-            'medicaments' => 'required|json'
+            'medicaments' => 'required|json',
         ]);
 
         $medicaments = json_decode($request->medicaments, true);
@@ -136,11 +137,11 @@ class CommandeController extends Controller
             // Vérifier le stock avant de créer la commande
             foreach ($medicaments as $item) {
                 $medicament = Medicament::find($item['id']);
-                if (!$medicament) {
-                    throw new \Exception("Médicament non trouvé: ID " . $item['id']);
+                if (! $medicament) {
+                    throw new \Exception('Médicament non trouvé: ID '.$item['id']);
                 }
                 if ($medicament->quantite_stock < $item['quantite']) {
-                    throw new \Exception("Stock insuffisant pour: " . $medicament->nom . " (stock: " . $medicament->quantite_stock . ", demandé: " . $item['quantite'] . ")");
+                    throw new \Exception('Stock insuffisant pour: '.$medicament->nom.' (stock: '.$medicament->quantite_stock.', demandé: '.$item['quantite'].')');
                 }
             }
 
@@ -150,16 +151,16 @@ class CommandeController extends Controller
                 'methode_paiement' => 'cash',
                 'type_commande' => 'selection',
                 'id_client' => Auth::id(),
-                'id_pharmacien' => $request->pharmacie_id
+                'id_pharmacien' => $request->pharmacie_id,
             ]);
 
             foreach ($medicaments as $item) {
                 $medicament = Medicament::find($item['id']);
-                if ($medicament && !$medicament->necessite_ordonnance) {
+                if ($medicament && ! $medicament->necessite_ordonnance) {
                     $commande->ligneMedicaments()->create([
                         'id_medicament' => $item['id'],
                         'quantite' => $item['quantite'],
-                        'prix_total' => $medicament->prix_unitaire * $item['quantite']
+                        'prix_total' => $medicament->prix_unitaire * $item['quantite'],
                     ]);
                 }
             }
@@ -171,7 +172,8 @@ class CommandeController extends Controller
 
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->with('error', 'Erreur: ' . $e->getMessage());
+
+            return back()->with('error', 'Erreur: '.$e->getMessage());
         }
     }
 
@@ -188,7 +190,7 @@ class CommandeController extends Controller
         $request->validate([
             'pharmacie_id' => 'required|exists:pharmaciens,id',
             'description' => 'required|string|min:10',
-            'allergies' => 'nullable|string'
+            'allergies' => 'nullable|string',
         ]);
 
         DB::beginTransaction();
@@ -200,14 +202,14 @@ class CommandeController extends Controller
                 'methode_paiement' => 'cash',
                 'type_commande' => 'symptomes',
                 'id_client' => Auth::id(),
-                'id_pharmacien' => $request->pharmacie_id
+                'id_pharmacien' => $request->pharmacie_id,
             ]);
 
             Symptome::create([
                 'description' => $request->description,
                 'allergies' => $request->allergies,
                 'id_client' => Auth::id(),
-                'id_commande' => $commande->id
+                'id_commande' => $commande->id,
             ]);
 
             DB::commit();
@@ -217,7 +219,8 @@ class CommandeController extends Controller
 
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->with('error', 'Erreur: ' . $e->getMessage());
+
+            return back()->with('error', 'Erreur: '.$e->getMessage());
         }
     }
 
@@ -237,19 +240,18 @@ class CommandeController extends Controller
             ->where('id_client', Auth::id())
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return redirect()->back()->with('error', 'Commande non trouvée');
         }
 
-        if ($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() > 0 && $commande->statut == Commande::STATUT_EN_ATTENTE)
-        {
+        if ($commande->type_commande == 'symptomes' && $commande->ligneMedicaments->count() > 0 && $commande->statut == Commande::STATUT_EN_ATTENTE) {
             $commande->update(['statut' => Commande::STATUT_EN_COURS]);
 
             Livraison::create([
                 'adresse_livraison' => Auth::user()->adresse ?? '',
                 'statut' => 'en_attente',
                 'id_commande' => $commande->id,
-                'id_livreur' => null
+                'id_livreur' => null,
             ]);
 
             return redirect()->back()->with('success', 'Proposition acceptée ! En attente d\'un livreur.');
@@ -264,15 +266,15 @@ class CommandeController extends Controller
             ->where('id_client', Auth::id())
             ->first();
 
-        if (!$commande) {
+        if (! $commande) {
             return redirect()->back()->with('error', 'Commande non trouvée');
         }
 
         if (($commande->type_commande == 'symptomes' || $commande->type_commande == 'ordonnance') &&
             $commande->ligneMedicaments->count() > 0 &&
-            $commande->statut == Commande::STATUT_EN_ATTENTE)
-        {
+            $commande->statut == Commande::STATUT_EN_ATTENTE) {
             $commande->update(['statut' => Commande::STATUT_REFUSEE]);
+
             return redirect()->back()->with('success', 'Proposition refusée');
         }
 

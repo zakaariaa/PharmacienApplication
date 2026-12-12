@@ -9,19 +9,19 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-   public function up(): void
-{
-    Schema::create('symptomes', function (Blueprint $table) {
-        $table->id();
-        $table->text('description');
-        $table->string('allergies')->nullable();
-        $table->foreignId('id_client')->constrained('users')->onDelete('cascade');
-        $table->timestamps();
-    });
-}
+    public function up(): void
+    {
+        Schema::create('symptomes', function (Blueprint $table) {
+            $table->id();
+            $table->text('description');
+            $table->string('allergies')->nullable();
+            $table->foreignId('id_client')->constrained('users')->onDelete('cascade');
+            $table->timestamps();
+        });
+    }
 
-public function down(): void
-{
-    Schema::dropIfExists('symptomes');
-}
+    public function down(): void
+    {
+        Schema::dropIfExists('symptomes');
+    }
 };
