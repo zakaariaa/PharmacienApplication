@@ -149,17 +149,24 @@ pipeline {
                 }
             }
         }
-
+        
         // ==========================================
         // 9. SONARCLOUD
         // ==========================================
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarCloud') {
+                withCredentials([
+                    string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                    )
+                ]) {
                     sh '''
+                        set -e
+
                         docker run --rm \
-                            -e SONAR_HOST_URL="${SONAR_HOST_URL}" \
-                            -e SONAR_TOKEN="${SONAR_AUTH_TOKEN}" \
+                            -e SONAR_HOST_URL=https://sonarcloud.io \
+                            -e SONAR_TOKEN="$SONAR_TOKEN" \
                             -v "$(pwd):/usr/src" \
                             sonarsource/sonar-scanner-cli
                     '''
