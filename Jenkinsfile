@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -30,7 +31,7 @@ pipeline {
         }
 
         // ==========================================
-        // 2. COMPOSER
+        // 2. COMPOSER INSTALL
         // ==========================================
         stage('Composer Install') {
             steps {
@@ -38,13 +39,14 @@ pipeline {
                     composer install \
                         --no-interaction \
                         --prefer-dist \
-                        --no-progress
+                        --no-progress \
+                        --optimize-autoloader
                 '''
             }
         }
 
         // ==========================================
-        // 3. NPM
+        // 3. NPM INSTALL
         // ==========================================
         stage('NPM Install') {
             steps {
@@ -75,11 +77,13 @@ pipeline {
         }
 
         // ==========================================
-        // 6. CODE QUALITY
+        // 6. CODE QUALITY - PINT
         // ==========================================
         stage('Code Quality - Pint') {
             steps {
-                sh 'vendor/bin/pint --test'
+                sh '''
+                    vendor/bin/pint --test
+                '''
             }
         }
 
@@ -96,7 +100,7 @@ pipeline {
         }
 
         // ==========================================
-        // 8. DATABASE + TESTS
+        // 8. DATABASE + PHPUNIT
         // ==========================================
         stage('Tests - PHPUnit') {
             steps {
@@ -177,35 +181,45 @@ pipeline {
         }
 
         // ==========================================
-        // 10. SAST - SEMGREP
+        // 10. SAST - SEMGREP VIA DOCKER
         // ==========================================
         stage('SAST - Semgrep') {
             steps {
                 sh '''
+                    set -e
+
                     mkdir -p reports
 
-                    semgrep scan \
+                    docker run --rm \
+                        -v "$(pwd):/src" \
+                        semgrep/semgrep \
+                        semgrep scan \
                         --config p/php \
                         --json \
-                        --output reports/semgrep.json \
+                        --output /src/reports/semgrep.json \
                         --exclude vendor \
                         --exclude node_modules \
-                        .
+                        /src
                 '''
             }
         }
 
         // ==========================================
-        // 11. SECRETS SCAN
+        // 11. GITLEAKS
         // ==========================================
         stage('Secrets Scan - Gitleaks') {
             steps {
                 sh '''
-                    gitleaks detect \
-                        --source . \
+                    set -e
+
+                    docker run --rm \
+                        -v "$(pwd):/repo" \
+                        zricethezav/gitleaks:latest \
+                        detect \
+                        --source /repo \
                         --verbose \
                         --report-format json \
-                        --report-path reports/gitleaks.json
+                        --report-path /repo/reports/gitleaks.json
                 '''
             }
         }
@@ -221,13 +235,17 @@ pipeline {
             }
             steps {
                 sh '''
+                    set -e
+
                     docker build -t "$DOCKER_IMAGE" .
 
-                    trivy image \
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v "$HOME/.cache/trivy:/root/.cache/" \
+                        aquasec/trivy:latest \
+                        image \
                         --severity HIGH,CRITICAL \
                         --exit-code 1 \
-                        --format json \
-                        --output reports/trivy.json \
                         "$DOCKER_IMAGE"
                 '''
             }
@@ -286,7 +304,8 @@ pipeline {
 
                         echo "Starting OWASP ZAP..."
 
-                        docker run --rm --network host \
+                        docker run --rm \
+                            --network host \
                             -v "$WORKSPACE/reports:/zap/wrk/:rw" \
                             ghcr.io/zaproxy/zaproxy:stable \
                             zap-baseline.py \
