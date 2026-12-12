@@ -29,7 +29,7 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->patch('/profile', [
                 'name' => 'Test User',
-                 'prenom' => 'Test',
+                'prenom' => 'Test',
                 'email' => 'test@example.com',
             ]);
 

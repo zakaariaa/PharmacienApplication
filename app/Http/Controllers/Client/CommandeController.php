@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Commande;
 use App\Models\Livraison;
 use App\Models\Medicament;
+use App\Models\Ordonnance;
 use App\Models\Pharmacie;
 use App\Models\Symptome;
 use Illuminate\Http\Request;
@@ -85,7 +86,7 @@ class CommandeController extends Controller
         try {
             $path = $request->file('ordonnance')->store('ordonnances', 'public');
 
-            $ordonnance = \App\Models\Ordonnance::create([
+            $ordonnance = Ordonnance::create([
                 'fichier' => $path,
                 'date_telechargement' => now(),
                 'statut' => 'en_attente',
