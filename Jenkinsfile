@@ -13,7 +13,6 @@ pipeline {
 
         DOCKER_IMAGE = 'pharmacien-app:latest'
 
-        // Image Trivy fixée par digest
         TRIVY_IMAGE = 'aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
 
         DAST_TARGET = 'http://127.0.0.1:8001'
@@ -28,23 +27,14 @@ pipeline {
         stage('Checkout') {
             steps {
                 echo 'Cloning PharmacienApplication...'
-
                 checkout scm
 
                 sh '''
                     echo "========== CHECKOUT DIAGNOSTIC =========="
-                    echo "Branch:"
                     git branch --show-current
-
-                    echo "Current commit:"
                     git rev-parse HEAD
-
-                    echo "Latest commit:"
                     git log -1 --oneline
-
-                    echo "Remote:"
                     git remote -v
-
                     echo "=========================================="
                 '''
             }
@@ -151,7 +141,6 @@ pipeline {
                         export DB_PASSWORD="$DB_PASSWORD"
 
                         php artisan config:clear
-
                         php artisan migrate:fresh --force
 
                         php artisan test \
@@ -223,13 +212,9 @@ pipeline {
 
                     echo "========== DOCKER BUILD =========="
 
-                    docker build \
-                        -t "$DOCKER_IMAGE" .
+                    docker build -t "$DOCKER_IMAGE" .
 
                     mkdir -p reports
-
-                    echo "========== TRIVY SETUP =========="
-
                     mkdir -p /var/lib/jenkins/.cache/trivy
 
                     echo "========== TRIVY FULL REPORT =========="
@@ -247,8 +232,7 @@ pipeline {
                         --output /work/reports/trivy.json \
                         "$DOCKER_IMAGE"
 
-                    echo "Full Trivy report generated:"
-                    echo "reports/trivy.json"
+                    echo "Trivy JSON report generated."
 
                     echo "========== TRIVY SECURITY GATE =========="
 
@@ -283,6 +267,7 @@ pipeline {
                         set -e
 
                         mkdir -p reports
+                        chmod 777 reports
 
                         echo "Starting Laravel application..."
 
@@ -318,9 +303,12 @@ pipeline {
                             exit 1
                         fi
 
+                        echo "Laravel is ready for DAST."
+
                         echo "Starting OWASP ZAP..."
 
                         docker run --rm \
+                            --user root \
                             --network host \
                             -v "$WORKSPACE/reports:/zap/wrk/:rw" \
                             ghcr.io/zaproxy/zaproxy:stable \
@@ -328,6 +316,10 @@ pipeline {
                             -t "$DAST_TARGET" \
                             -J zap-report.json \
                             -r zap-report.html
+
+                        echo "========== ZAP REPORTS =========="
+
+                        ls -lh reports/zap-report.*
                     '''
                 }
             }
