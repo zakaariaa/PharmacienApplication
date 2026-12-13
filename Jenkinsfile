@@ -20,9 +20,7 @@ pipeline {
 
     stages {
 
-        // ==========================================
         // 1. CHECKOUT
-        // ==========================================
         stage('Checkout') {
             steps {
                 echo 'Cloning PharmacienApplication...'
@@ -30,9 +28,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 2. COMPOSER INSTALL
-        // ==========================================
         stage('Composer Install') {
             steps {
                 sh '''
@@ -45,27 +41,21 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 3. NPM INSTALL
-        // ==========================================
         stage('NPM Install') {
             steps {
                 sh 'npm ci'
             }
         }
 
-        // ==========================================
         // 4. FRONTEND BUILD
-        // ==========================================
         stage('Frontend Build') {
             steps {
                 sh 'npm run build'
             }
         }
 
-        // ==========================================
         // 5. LARAVEL SETUP
-        // ==========================================
         stage('Laravel Setup') {
             steps {
                 sh '''
@@ -76,9 +66,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 6. CODE QUALITY - PINT
-        // ==========================================
         stage('Code Quality - Pint') {
             steps {
                 sh '''
@@ -87,9 +75,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 7. DEPENDENCY AUDIT
-        // ==========================================
         stage('Dependency Audit') {
             steps {
                 sh '''
@@ -99,9 +85,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 8. DATABASE + PHPUNIT
-        // ==========================================
         stage('Tests - PHPUnit') {
             steps {
                 withCredentials([
@@ -155,10 +139,8 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 9. SONARCLOUD
-        // ==========================================
-        stage('SonarQube Analysis') {
+        stage('SonarCloud Analysis') {
             steps {
                 withCredentials([
                     string(
@@ -169,20 +151,22 @@ pipeline {
                     sh '''
                         set -e
 
+                        echo "Starting SonarCloud analysis..."
+
                         docker run --rm \
                             -e SONAR_HOST_URL=https://sonarcloud.io \
                             -e SONAR_TOKEN="$SONAR_TOKEN" \
                             -e SONAR_SCANNER_JAVA_OPTS="-Djava.net.preferIPv4Stack=true -Djava.net.preferIPv6Addresses=false" \
                             -v "$(pwd):/usr/src" \
-                            sonarsource/sonar-scanner-cli
+                            -w /usr/src \
+                            sonarsource/sonar-scanner-cli \
+                            -X
                     '''
                 }
             }
         }
 
-        // ==========================================
-        // 10. SAST - SEMGREP VIA DOCKER
-        // ==========================================
+        // 10. SAST - SEMGREP
         stage('SAST - Semgrep') {
             steps {
                 sh '''
@@ -204,9 +188,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 11. GITLEAKS
-        // ==========================================
         stage('Secrets Scan - Gitleaks') {
             steps {
                 sh '''
@@ -224,9 +206,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 12. DOCKER BUILD + TRIVY
-        // ==========================================
         stage('Docker Build + Trivy') {
             when {
                 expression {
@@ -251,9 +231,7 @@ pipeline {
             }
         }
 
-        // ==========================================
         // 13. DAST - OWASP ZAP
-        // ==========================================
         stage('DAST - OWASP ZAP') {
             steps {
                 withCredentials([
@@ -318,9 +296,7 @@ pipeline {
         }
     }
 
-    // ==========================================
     // POST ACTIONS
-    // ==========================================
     post {
 
         always {
@@ -361,3 +337,4 @@ pipeline {
         }
     }
 }
+
