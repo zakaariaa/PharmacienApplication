@@ -25,6 +25,22 @@ pipeline {
             steps {
                 echo 'Cloning PharmacienApplication...'
                 checkout scm
+
+                sh '''
+                    echo "========== CHECKOUT DIAGNOSTIC =========="
+                    echo "Branch:"
+                    git branch --show-current
+
+                    echo "Current commit:"
+                    git rev-parse HEAD
+
+                    echo "Latest commit:"
+                    git log -1 --oneline
+
+                    echo "Remote:"
+                    git remote -v
+                    echo "=========================================="
+                '''
             }
         }
 
@@ -188,11 +204,37 @@ pipeline {
             }
         }
 
-        // 11. GITLEAKS
+        // 11. GITLEAKS + GIT DIAGNOSTIC
         stage('Secrets Scan - Gitleaks') {
             steps {
                 sh '''
                     set -e
+
+                    echo "========== GIT DIAGNOSTIC =========="
+
+                    echo "Current branch:"
+                    git branch --show-current
+
+                    echo "Current commit:"
+                    git rev-parse HEAD
+
+                    echo "Recent commits:"
+                    git log -5 --oneline
+
+                    echo "Available branches:"
+                    git branch -a
+
+                    echo "Git remotes:"
+                    git remote -v
+
+                    echo "History of sensitive files:"
+                    git log --all --oneline -- .env.test docker-compose.yml
+
+                    echo "===================================="
+
+                    echo "Starting Gitleaks..."
+
+                    mkdir -p reports
 
                     docker run --rm \
                         -v "$(pwd):/repo" \
