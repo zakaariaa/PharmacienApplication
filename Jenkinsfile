@@ -267,7 +267,7 @@ pipeline {
                         set -e
 
                         mkdir -p reports
-                        chmod 777 reports
+                        chmod 775 reports
 
                         echo "Starting Laravel application..."
 
@@ -313,6 +313,7 @@ pipeline {
                             -v "$WORKSPACE/reports:/zap/wrk/:rw" \
                             ghcr.io/zaproxy/zaproxy:stable \
                             zap-baseline.py \
+                            -I \
                             -t "$DAST_TARGET" \
                             -J zap-report.json \
                             -r zap-report.html
@@ -320,6 +321,8 @@ pipeline {
                         echo "========== ZAP REPORTS =========="
 
                         ls -lh reports/zap-report.*
+
+                        echo "ZAP scan completed."
                     '''
                 }
             }
@@ -339,6 +342,10 @@ pipeline {
                 fi
 
                 rm -f .env
+
+                if [ -d reports ]; then
+                    chmod -R u+rwX,go+rX reports || true
+                fi
             '''
 
             junit(
