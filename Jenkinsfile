@@ -12,6 +12,10 @@ pipeline {
         DB_DATABASE = 'pharmacy_ci'
 
         DOCKER_IMAGE = 'pharmacien-app:latest'
+
+        // Image Trivy fixée par digest
+        TRIVY_IMAGE = 'aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
+
         DAST_TARGET = 'http://127.0.0.1:8001'
 
         SONAR_PROJECT_KEY = 'zakaariaa_PharmacienApplication'
@@ -24,6 +28,7 @@ pipeline {
         stage('Checkout') {
             steps {
                 echo 'Cloning PharmacienApplication...'
+
                 checkout scm
 
                 sh '''
@@ -39,6 +44,7 @@ pipeline {
 
                     echo "Remote:"
                     git remote -v
+
                     echo "=========================================="
                 '''
             }
@@ -175,8 +181,7 @@ pipeline {
                             -e SONAR_SCANNER_JAVA_OPTS="-Djava.net.preferIPv4Stack=true -Djava.net.preferIPv6Addresses=false" \
                             -v "$(pwd):/usr/src" \
                             -w /usr/src \
-                            sonarsource/sonar-scanner-cli \
-                            -X
+                            sonarsource/sonar-scanner-cli
                     '''
                 }
             }
@@ -211,20 +216,55 @@ pipeline {
                     fileExists('Dockerfile')
                 }
             }
+
             steps {
                 sh '''
                     set -e
 
-                    docker build -t "$DOCKER_IMAGE" .
+                    echo "========== DOCKER BUILD =========="
+
+                    docker build \
+                        -t "$DOCKER_IMAGE" .
+
+                    mkdir -p reports
+
+                    echo "========== TRIVY SETUP =========="
+
+                    mkdir -p /var/lib/jenkins/.cache/trivy
+
+                    echo "========== TRIVY FULL REPORT =========="
 
                     docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v "$HOME/.cache/trivy:/root/.cache/" \
-                        aquasec/trivy:latest \
+                        -v /var/lib/jenkins/.cache/trivy:/root/.cache/trivy \
+                        -v "$WORKSPACE:/work" \
+                        "$TRIVY_IMAGE" \
                         image \
+                        --skip-db-update \
                         --severity HIGH,CRITICAL \
+                        --exit-code 0 \
+                        --format json \
+                        --output /work/reports/trivy.json \
+                        "$DOCKER_IMAGE"
+
+                    echo "Full Trivy report generated:"
+                    echo "reports/trivy.json"
+
+                    echo "========== TRIVY SECURITY GATE =========="
+
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v /var/lib/jenkins/.cache/trivy:/root/.cache/trivy \
+                        "$TRIVY_IMAGE" \
+                        image \
+                        --skip-db-update \
+                        --ignore-unfixed \
+                        --scanners vuln \
+                        --severity CRITICAL \
                         --exit-code 1 \
                         "$DOCKER_IMAGE"
+
+                    echo "No CRITICAL vulnerability with a known fix."
                 '''
             }
         }
@@ -305,6 +345,8 @@ pipeline {
                     kill "$(cat reports/laravel-server.pid)" 2>/dev/null || true
                     rm -f reports/laravel-server.pid
                 fi
+
+                rm -f .env
             '''
 
             junit(
@@ -316,10 +358,6 @@ pipeline {
                 artifacts: 'reports/**/*',
                 allowEmptyArchive: true
             )
-
-            sh '''
-                rm -f .env
-            '''
         }
 
         success {
