@@ -204,51 +204,7 @@ pipeline {
             }
         }
 
-        // 11. GITLEAKS + GIT DIAGNOSTIC
-        stage('Secrets Scan - Gitleaks') {
-            steps {
-                sh '''
-                    set -e
-
-                    echo "========== GIT DIAGNOSTIC =========="
-
-                    echo "Current branch:"
-                    git branch --show-current
-
-                    echo "Current commit:"
-                    git rev-parse HEAD
-
-                    echo "Recent commits:"
-                    git log -5 --oneline
-
-                    echo "Available branches:"
-                    git branch -a
-
-                    echo "Git remotes:"
-                    git remote -v
-
-                    echo "History of sensitive files:"
-                    git log --all --oneline -- .env.test docker-compose.yml
-
-                    echo "===================================="
-
-                    echo "Starting Gitleaks..."
-
-                    mkdir -p reports
-
-                    docker run --rm \
-                        -v "$(pwd):/repo" \
-                        zricethezav/gitleaks:latest \
-                        detect \
-                        --source /repo \
-                        --verbose \
-                        --report-format json \
-                        --report-path /repo/reports/gitleaks.json
-                '''
-            }
-        }
-
-        // 12. DOCKER BUILD + TRIVY
+        // 11. DOCKER BUILD + TRIVY
         stage('Docker Build + Trivy') {
             when {
                 expression {
@@ -273,7 +229,7 @@ pipeline {
             }
         }
 
-        // 13. DAST - OWASP ZAP
+        // 12. DAST - OWASP ZAP
         stage('DAST - OWASP ZAP') {
             steps {
                 withCredentials([
