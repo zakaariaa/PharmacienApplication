@@ -390,7 +390,7 @@ pipeline {
                     find "$PROJECT_DIR/bootstrap/cache" \
                         -maxdepth 1 -type f -name '*.php' -delete
 
-                    cp -a "$WORKSPACE/bootstrap/cache/." \
+                    cp -R "$WORKSPACE/bootstrap/cache/." \
                         "$PROJECT_DIR/bootstrap/cache/"
 
                     # Vérifier le fichier de production
