@@ -1,7 +1,7 @@
-version: '3.8'
 
 services:
   app:
+    image: pharmacien-app:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -10,6 +10,8 @@ services:
     working_dir: /var/www
     volumes:
       - ./:/var/www
+    depends_on:
+      - db
     networks:
       - laravel_network
 
@@ -34,7 +36,7 @@ services:
     environment:
       POSTGRES_DB: pharmacien_db
       POSTGRES_USER: pharmacien
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini}
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -46,3 +48,4 @@ networks:
 
 volumes:
   pgdata:
+
