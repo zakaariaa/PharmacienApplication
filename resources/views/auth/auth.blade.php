@@ -124,7 +124,7 @@
         <!-- Onglets -->
         <div class="auth-tabs">
             <button type="button" class="auth-tab active" data-tab="login">
-                <i class="fas fa-sign-in-alt"></i> Connexion zakaaaaaria
+                <i class="fas fa-sign-in-alt"></i> Connexion
             </button>
             <button type="button" class="auth-tab" data-tab="register">
                 <i class="fas fa-user-plus"></i> Inscription
