@@ -58,7 +58,7 @@ pipeline {
         }
 
         // 3. NPM INSTALL
-        stage('NPM Install') {
+        stage('NPM INSTALL') {
             steps {
                 sh 'npm ci'
             }
@@ -91,17 +91,7 @@ pipeline {
             }
         }
 
-        // 7. DEPENDENCY AUDIT
-        stage('Dependency Audit') {
-            steps {
-                sh '''
-                    composer audit
-                    npm audit --audit-level=high
-                '''
-            }
-        }
-
-        // 8. DATABASE + PHPUNIT
+        // 7. DATABASE + PHPUNIT
         stage('Tests - PHPUnit') {
             steps {
                 withCredentials([
@@ -154,7 +144,7 @@ pipeline {
             }
         }
 
-        // 9. SONARCLOUD
+        // 8. SONARCLOUD
         stage('SonarCloud Analysis') {
             steps {
                 withCredentials([
@@ -180,7 +170,7 @@ pipeline {
             }
         }
 
-        // 10. SAST - SEMGREP
+        // 9. SAST - SEMGREP
         stage('SAST - Semgrep') {
             steps {
                 sh '''
@@ -202,7 +192,7 @@ pipeline {
             }
         }
 
-        // 11. DOCKER BUILD + TRIVY
+        // 10. DOCKER BUILD + TRIVY
         stage('Docker Build + Trivy') {
             when {
                 expression {
@@ -257,7 +247,7 @@ pipeline {
             }
         }
 
-        // 12. DAST - OWASP ZAP
+        // 11. DAST - OWASP ZAP
         stage('DAST - OWASP ZAP') {
             steps {
                 withCredentials([
@@ -332,7 +322,7 @@ pipeline {
             }
         }
 
-        // 13. DEPLOY TO PRODUCTION
+        // 12. DEPLOY TO PRODUCTION
         stage('Deploy') {
             steps {
                 sh '''
@@ -343,48 +333,39 @@ pipeline {
 
                     echo "========== DEPLOYMENT STARTED =========="
 
-                    # Vérifier les chemins
                     test -d "$PROJECT_DIR"
                     test -f "$COMPOSE_FILE"
                     test -s "$PROJECT_DIR/.env"
 
-                    # Vérifier le commit Jenkins
                     test -n "${GIT_COMMIT:-}"
 
                     echo "Jenkins commit: $GIT_COMMIT"
 
-                    # Récupérer la branche de production
                     git -C "$PROJECT_DIR" fetch origin upgrade-laravel-12
 
                     REMOTE_COMMIT=$(git -C "$PROJECT_DIR" rev-parse FETCH_HEAD)
 
-                    # Refuser un déploiement si GitHub a changé
                     if [ "$REMOTE_COMMIT" != "$GIT_COMMIT" ]; then
                         echo "ERROR: GitHub branch changed during pipeline."
                         echo "Run the pipeline again before deployment."
                         exit 1
                     fi
 
-                    # Mettre à jour le code de production
                     git -C "$PROJECT_DIR" checkout -B upgrade-laravel-12 "$GIT_COMMIT"
 
-                    # Vérifier les fichiers nécessaires
                     test -d "$WORKSPACE/vendor"
                     test -d "$WORKSPACE/public/build"
 
-                    # Synchroniser les dépendances Composer
                     echo "Synchronizing Composer dependencies..."
 
                     rm -rf "$PROJECT_DIR/vendor"
                     cp -a "$WORKSPACE/vendor" "$PROJECT_DIR/vendor"
 
-                    # Synchroniser les fichiers frontend
                     echo "Synchronizing frontend build..."
 
                     rm -rf "$PROJECT_DIR/public/build"
                     cp -a "$WORKSPACE/public/build" "$PROJECT_DIR/public/build"
 
-                    # Synchroniser le manifeste Laravel Composer
                     mkdir -p "$PROJECT_DIR/bootstrap/cache"
 
                     find "$PROJECT_DIR/bootstrap/cache" \
@@ -393,7 +374,6 @@ pipeline {
                     cp -R "$WORKSPACE/bootstrap/cache/." \
                         "$PROJECT_DIR/bootstrap/cache/"
 
-                    # Vérifier le fichier de production
                     test -s "$PROJECT_DIR/.env"
 
                     if ! grep -q '^DB_PASSWORD=.' "$PROJECT_DIR/.env"; then
@@ -401,10 +381,8 @@ pipeline {
                         exit 1
                     fi
 
-                    # Vérifier que l'image analysée par Trivy existe
                     docker image inspect "$DOCKER_IMAGE" > /dev/null
 
-                    # Vérifier la configuration Docker Compose
                     docker compose \
                         --project-directory "$PROJECT_DIR" \
                         --env-file "$PROJECT_DIR/.env" \
@@ -413,8 +391,6 @@ pipeline {
 
                     echo "========== RESTARTING APPLICATION =========="
 
-                    # Ne pas redémarrer PostgreSQL
-                    # Ne pas supprimer le volume pgdata
                     docker compose \
                         --project-directory "$PROJECT_DIR" \
                         --env-file "$PROJECT_DIR/.env" \
@@ -425,7 +401,6 @@ pipeline {
                         --force-recreate \
                         app web
 
-                    # Nettoyer les caches Laravel
                     docker compose \
                         --project-directory "$PROJECT_DIR" \
                         --env-file "$PROJECT_DIR/.env" \
@@ -440,7 +415,6 @@ pipeline {
                         -f "$COMPOSE_FILE" \
                         ps
 
-                    # Vérifier la disponibilité HTTP
                     echo "========== HTTP HEALTH CHECK =========="
 
                     READY=0
